@@ -4,7 +4,7 @@ export const post: BlogPost = {
   "id": "blog-post-rise-of-online-board-gaming",
   "slug": "rise-of-online-board-gaming",
   "title": "The Web Gaming Renaissance: Why Classic Board Games Are Dominating the Web",
-  "metaTitle": "Why Browser Board Games Are resale in 2026 | Blog Hub",
+  "metaTitle": "Why Browser Board Games Are Resurgent in 2026 | Blog Hub",
   "metaDescription": "Discover the factors driving the massive resurgence of classic board games in web formats, focusing on frictionless accessibility and instant play.",
   "excerpt": "Why are simple, classic board games dominating web traffic in an era of console graphics? Explore the shift towards instant-play, account-free browser lobbies.",
   "coverImage": "/og-image.png",

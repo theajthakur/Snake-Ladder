@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import GamingButton from '@/app/_components/GamingButton'
 
-// Static params to pre-render the 30 blog posts during build time
+// Static params to pre-render all registered blog posts during build time
 export async function generateStaticParams() {
   return allBlogPosts.map((post) => ({
     slug: post.slug,
