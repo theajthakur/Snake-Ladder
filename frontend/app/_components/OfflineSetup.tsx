@@ -31,7 +31,7 @@ export default function OfflineSetup({
       <div>
         {/* Header */}
         <div className="text-center mb-6 select-none">
-          <h1 className="text-xl font-black text-secondary-100 tracking-tight">Offline Setup</h1>
+          <h1 className="text-xl font-black text-secondary-100 font-orbitron tracking-wider">Offline Setup</h1>
           <p className="text-[0.7rem] text-secondary-400 font-semibold mt-1">Choose player count and names</p>
         </div>
 

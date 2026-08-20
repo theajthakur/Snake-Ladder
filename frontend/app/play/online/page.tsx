@@ -696,7 +696,7 @@ function OnlinePlayContent() {
           {winner === 'You' ? (
             <>
               <Trophy size={72} className="text-[#FFD700] drop-shadow-[0_0_20px_rgba(255,215,0,0.5)] animate-bounce" />
-              <h2 className="m-0 text-3xl font-black text-primary-400 font-sans tracking-wide uppercase">
+              <h2 className="m-0 text-3xl font-black text-primary-400 font-orbitron tracking-wider uppercase">
                 Congratulations!
               </h2>
               <p className="text-secondary-200 text-sm font-bold max-w-sm mt-1">
@@ -710,7 +710,7 @@ function OnlinePlayContent() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </div>
-              <h2 className="m-0 text-3xl font-black text-secondary-300 font-sans tracking-wide uppercase">
+              <h2 className="m-0 text-3xl font-black text-secondary-300 font-orbitron tracking-wider uppercase">
                 Game Over
               </h2>
               <p className="text-secondary-100 text-xs font-bold mt-1">

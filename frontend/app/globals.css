@@ -31,7 +31,9 @@
   --color-accent-800: #40512c;
   --color-accent-900: #374427;
   
-  --font-sans: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-poppins), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-orbitron: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --font-inter: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }

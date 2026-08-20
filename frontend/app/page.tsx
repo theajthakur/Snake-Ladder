@@ -7,6 +7,7 @@ import PlayerToken from '@/app/_components/PlayerToken'
 import GamingButton from '@/app/_components/GamingButton'
 import GamingModeButton from '@/app/_components/GamingModeButton'
 import OfflineSetup from '@/app/_components/OfflineSetup'
+import PeerlistFloatingBadge from '@/app/_components/PeerlistFloatingBadge'
 import { Gamepad2, Globe, AlertTriangle, RotateCw, Dices, Users, Zap, Sparkles, Volume2, Laptop, Star } from 'lucide-react'
 import { PLAYERS } from '@/app/data/players'
 import { createNewGame, saveGameState, type GamePlayer } from '@/app/_store/gameStore'
@@ -290,7 +291,7 @@ export default function LandingPage() {
                 alt="Snake & Ladder Logo"
                 className="w-[100px] h-[100px] mb-4 object-contain rounded-2xl border border-secondary-700 shadow-md select-none pointer-events-none"
               />
-              <h1 className="text-2xl font-black tracking-tight text-secondary-100">
+              <h1 className="text-2xl font-black tracking-wider text-secondary-100 font-orbitron">
                 Snake &amp; Ladder
               </h1>
               <p className="text-xs text-secondary-400 mt-2.5 leading-relaxed max-w-xs mx-auto">
@@ -323,7 +324,7 @@ export default function LandingPage() {
           <div className="flex-1 flex flex-col justify-between">
             <div className="text-center mt-6 flex flex-col items-center">
               <Gamepad2 size={40} className="text-primary-500 mb-3" />
-              <h1 className="text-xl font-black tracking-tight text-secondary-100">
+              <h1 className="text-xl font-black tracking-wider text-secondary-100 font-orbitron">
                 Select Game Mode
               </h1>
               <p className="text-xs text-secondary-400 mt-1.5">
@@ -376,7 +377,7 @@ export default function LandingPage() {
           <div className="flex-1 flex flex-col justify-between">
             <div className="text-center mt-6 flex flex-col items-center">
               <Globe size={40} className="text-primary-500 mb-3" />
-              <h1 className="text-xl font-black tracking-tight text-secondary-100">
+              <h1 className="text-xl font-black tracking-wider text-secondary-100 font-orbitron">
                 Online Multiplayer
               </h1>
               <p className="text-xs text-secondary-400 mt-1.5">
@@ -416,7 +417,7 @@ export default function LandingPage() {
           <div className="flex-1 flex flex-col justify-between">
             <div>
               <div className="text-center mb-6">
-                <h1 className="text-lg font-black text-secondary-100">Create Room</h1>
+                <h1 className="text-lg font-black text-secondary-100 font-orbitron tracking-wider">Create Room</h1>
                 <p className="text-[0.7rem] text-secondary-400">Configure team size and name</p>
               </div>
 
@@ -522,7 +523,7 @@ export default function LandingPage() {
           <div className="flex-1 flex flex-col justify-between">
             <div>
               <div className="text-center mb-6">
-                <h1 className="text-lg font-black text-secondary-100">Join Room</h1>
+                <h1 className="text-lg font-black text-secondary-100 font-orbitron tracking-wider">Join Room</h1>
                 <p className="text-[0.7rem] text-secondary-400">Connect using invite details</p>
               </div>
 
@@ -646,7 +647,7 @@ export default function LandingPage() {
           <div className="flex-1 flex flex-col justify-between">
             <div>
               <div className="text-center mb-5">
-                <h1 className="text-lg font-black text-secondary-100 flex items-center justify-center gap-2">
+                <h1 className="text-lg font-black text-secondary-100 font-orbitron tracking-wider flex items-center justify-center gap-2">
                   <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                   Lobby Waiting Room
                 </h1>
@@ -936,6 +937,49 @@ export default function LandingPage() {
           </div>
         </div>
         
+        {/* ── Community Badges Section (Peerlist & GitHub Star) ── */}
+        <div className="my-8 py-5 px-6 bg-secondary-850/60 border border-secondary-800/80 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left shadow-sm">
+          <div>
+            <h4 className="text-xs font-bold text-secondary-100 uppercase tracking-wider font-sans mb-1">
+              Support Our Open-Source Project
+            </h4>
+            <p className="text-[0.7rem] text-secondary-400 font-medium">
+              Upvote us on Peerlist or star our repository on GitHub!
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
+            <a
+              href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center hover:scale-[1.02] transition-transform"
+            >
+              <img
+                src="https://peerlist.io/api/v1/projects/embed/PRJHBARQADJDB8BK73O7ERP8D7KMQR?showUpvote=true&theme=light"
+                alt="Snake & Ladder - Online Multiplayer Game"
+                style={{ width: 'auto', height: '48px' }}
+                className="rounded-xl shadow-sm"
+              />
+            </a>
+            <a
+              href="https://github.com/theajthakur/Snake-Ladder"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-4 py-2.5 bg-secondary-900 hover:bg-secondary-800 border border-secondary-700 hover:border-primary-500/50 rounded-xl text-xs font-bold text-secondary-200 hover:text-white transition-all duration-200 hover:scale-[1.02] group shadow-sm h-[48px]"
+            >
+              <svg className="w-4 h-4 fill-current text-secondary-300 group-hover:text-white transition-colors" viewBox="0 0 24 24" aria-hidden="true">
+                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.137 20.162 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
+              </svg>
+              <span>Star on GitHub</span>
+              <span className="w-[1px] h-3.5 bg-secondary-700" />
+              <Star size={13} className="text-amber-400 fill-amber-400 group-hover:scale-110 transition-transform duration-200" />
+              <span className="font-mono text-secondary-300 group-hover:text-amber-300 transition-colors">
+                {githubStars !== null ? githubStars : '...'}
+              </span>
+            </a>
+          </div>
+        </div>
+
         {/* Under-Footer */}
         <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-secondary-800/40 text-[0.7rem] text-secondary-500 tracking-wide gap-4">
           <p>© {new Date().getFullYear()} Snake &amp; Ladder Online. All Rights Reserved. Play the ultimate free online multiplayer games.</p>
@@ -950,6 +994,9 @@ export default function LandingPage() {
       </footer>
 
     </section>
+
+    {/* Floating Peerlist Upvote Widget (Desktop: Bottom-Right, Mobile: Bottom-Center Full Width with Close button) */}
+    <PeerlistFloatingBadge />
   </div>
 )
 }

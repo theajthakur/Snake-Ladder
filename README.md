@@ -1,5 +1,13 @@
 # Snake and Ladder Multiplayer
 
+<a href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game" target="_blank" rel="noreferrer">
+				<img
+					src="https://peerlist.io/api/v1/projects/embed/PRJHBARQADJDB8BK73O7ERP8D7KMQR?showUpvote=true&theme=light"
+					alt="Snake & Ladder - Online Multiplayer Game"
+					style="width: auto; height: 72px;"
+				/>
+			</a>
+
 A web-based digital implementation of the classic Snake and Ladder board game. The application supports offline local play and real-time online multiplayer lobbies.
 
 ---

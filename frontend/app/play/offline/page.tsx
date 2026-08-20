@@ -322,7 +322,7 @@ export default function OfflinePlayPage() {
       {winner && (
         <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/90 gap-5 select-none">
           <Trophy size={64} className="text-[#FFD700] drop-shadow-[0_0_20px_rgba(255,215,0,0.4)] animate-bounce" />
-          <h2 className="m-0 text-3xl font-black text-primary-500 text-center font-sans tracking-wide uppercase">
+          <h2 className="m-0 text-3xl font-black text-primary-500 text-center font-orbitron tracking-wider uppercase">
             {winner} wins!
           </h2>
           <GamingButton
