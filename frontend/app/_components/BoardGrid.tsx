@@ -95,10 +95,10 @@ export default function BoardGrid({
               className={`relative ${bgClass} ${borderClass} flex flex-col items-center justify-center p-0.5 select-none overflow-hidden transition-all duration-200`}
             >
 
-              {/* Prediction Indicator Text (Minimalist, No Badge) */}
+              {/* Prediction Indicator Text */}
               {pred && here.length === 0 && (
                 <div
-                  className={`text-[0.48rem] font-bold uppercase tracking-wider flex items-center gap-0.5 justify-center ${pred.type === 'ladder' ? 'text-accent-400 animate-pulse' : 'text-primary-400 animate-pulse'
+                  className={`text-[0.55rem] font-bold flex items-center gap-0.5 justify-center ${pred.type === 'ladder' ? 'text-accent-400 animate-pulse' : 'text-primary-400 animate-pulse'
                     }`}
                 >
                   {pred.type === 'ladder' ? (

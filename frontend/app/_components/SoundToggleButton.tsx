@@ -24,6 +24,9 @@ export default function SoundToggleButton({ className }: SoundToggleButtonProps)
   return (
     <button
       onClick={handleToggle}
+      type="button"
+      aria-pressed={muted}
+      aria-label="Mute game sounds"
       title={muted ? 'Unmute game sounds' : 'Mute game sounds'}
       className={className || "flex items-center justify-center bg-secondary-900 border border-secondary-700 hover:border-secondary-600 rounded-xl p-2.5 shadow-sm text-secondary-300 hover:text-secondary-100 cursor-pointer transition-all duration-200"}
     >

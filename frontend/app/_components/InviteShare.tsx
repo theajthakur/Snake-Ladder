@@ -34,12 +34,12 @@ export default function InviteShare({ gameId }: { gameId: string }) {
     }
   }
 
-  const button = 'flex-1 min-h-11 px-3 flex items-center justify-center gap-2 rounded-xl border-0 text-sm font-bold cursor-pointer transition-colors'
+  const button = 'flex-1 min-h-12 px-3 flex items-center justify-center gap-2 rounded-lg border-0 text-base font-bold cursor-pointer transition-colors'
 
   return (
     <div>
-      <div className="flex gap-2.5">
-        <button type="button" onClick={shareWhatsApp} className={`${button} bg-[#25D366] hover:bg-[#3ee07b] text-[#06331a]`}>
+      <div className="flex gap-3">
+        <button type="button" onClick={shareWhatsApp} className={`${button} bg-[#25D366] hover:bg-[#3ee07b] text-secondary-950`}>
           <MessageCircle size={17} className="shrink-0" />
           WhatsApp
         </button>
@@ -54,7 +54,7 @@ export default function InviteShare({ gameId }: { gameId: string }) {
           aria-label="Invite link"
           value={manualLink}
           onFocus={(e) => e.target.select()}
-          className="mt-2.5 w-full bg-secondary-900 border border-secondary-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none"
+          className="mt-2.5 w-full bg-secondary-900 border border-secondary-700 rounded-lg px-4 py-3 text-base text-white outline-none"
         />
       )}
     </div>

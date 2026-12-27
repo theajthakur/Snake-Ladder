@@ -68,6 +68,7 @@ export default function OfflinePlayPage() {
 
   const [gridRect, setGridRect] = useState<ContainRect | null>(null)
   const [gameState, setGameState] = useState<GameState | null>(null)
+  const [savedGame, setSavedGame] = useState<GameState | null>(null)
   const [busy, setBusy] = useState(false)
   const [visualState, setVisualState] = useState<VisualState>({ type: 'idle' })
   const [diceValue, setDiceValue] = useState<number>(1)
@@ -85,7 +86,11 @@ export default function OfflinePlayPage() {
   // A layout effect, so players coming from the menu never see the setup form flash by
   useLayoutEffect(() => {
     const s = loadGameState()
-    if (s) setGameState(s)
+    if (!s) return
+    // Opened to set up a new game: offer the saved one instead of jumping into it
+    if (new URLSearchParams(window.location.search).has('setup')) {
+      if (!findWinner(s)) setSavedGame(s)
+    } else setGameState(s)
   }, [])
 
   const hasGame = gameState !== null
@@ -260,15 +265,21 @@ export default function OfflinePlayPage() {
   }, [gameState, busy, handleRoll])
 
   // ── Another game ──────────────────────────────────────────────────────────
+  const openGame = (game: GameState) => {
+    // Without ?setup, so reloading the page returns to this game
+    window.history.replaceState(null, '', '/play/offline')
+    gsRef.current = game
+    setGameState(game)
+  }
+
   const startNext = (next: GameState) => {
     const mode = next.players.some((p) => p.bot) ? 'computer' : 'offline'
     trackEvent('game_started', { mode, players: next.players.length })
     // Anything the last opponent was about to send belongs to the finished game
     botTimersRef.current.forEach(clearTimeout)
     botTimersRef.current.clear()
-    gsRef.current = next
     setDiceValue(1)
-    setGameState(next)
+    openGame(next)
     notifyBot('start')
   }
 
@@ -281,7 +292,7 @@ export default function OfflinePlayPage() {
   const hasBot = !!gameState?.players.some((p) => p.bot)
 
   // ── Render guards ─────────────────────────────────────────────────────────
-  if (!gameState) return <OfflineLobby onStart={startNext} />
+  if (!gameState) return <OfflineLobby onStart={startNext} onContinue={savedGame ? () => openGame(savedGame) : undefined} />
 
   const active = currentPlayer(gameState)
   const isLocked = gameState.positions[active.id] === 0
@@ -324,7 +335,7 @@ export default function OfflinePlayPage() {
 
 
   return (
-    <div className="w-screen h-screen overflow-hidden m-0 p-0 bg-secondary-900 flex flex-col lg:flex-row">
+    <div className="w-screen h-dvh overflow-hidden p-0 bg-secondary-900 flex flex-col lg:flex-row">
       {/* ── Left/Upper body: Board Container ── */}
       <div className="h-[60%] lg:h-full lg:flex-1 min-h-0 flex flex-col bg-secondary-950">
         {/* Board viewport */}
@@ -333,10 +344,11 @@ export default function OfflinePlayPage() {
           className="flex-1 min-h-0 w-full relative flex items-center justify-center p-4"
         >
           {/* Floating Actions Segmented Group */}
-          <div className="flex absolute top-4 left-4 z-50 items-center bg-secondary-900 border border-secondary-700 rounded-xl overflow-hidden shadow-sm select-none">
+          <div className="flex absolute top-4 left-4 z-50 items-center bg-secondary-900 rounded-lg overflow-hidden select-none">
             <button
               onClick={() => router.push('/')}
-              title="Go to Home"
+              title="Home"
+              aria-label="Home"
               className="flex items-center justify-center p-2.5 text-secondary-300 hover:text-secondary-100 hover:bg-secondary-800/60 cursor-pointer transition-colors border-0 border-r border-secondary-800"
             >
               <Home size={18} strokeWidth={2.5} />
@@ -377,9 +389,9 @@ export default function OfflinePlayPage() {
       </div>
 
       {/* ── Right/Lower side: Sidebar / Panel ── */}
-      <div className="h-[40%] lg:h-full lg:w-80 border-t lg:border-t-0 lg:border-l border-secondary-800 bg-secondary-900 p-3 lg:p-4 select-none shrink-0 overflow-y-auto flex flex-col gap-3 lg:gap-4">
+      <div className="h-[40%] lg:h-full lg:w-80 border-t lg:border-t-0 lg:border-l border-secondary-800 bg-secondary-900 p-4 lg:p-6 select-none shrink-0 overflow-y-auto flex flex-col gap-4 lg:gap-8">
         {hasBot && !winner && <ReactionBar onReact={handleReact} className="shrink-0 lg:order-last" />}
-        <div className="w-full flex-1 grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-3 lg:gap-4">
+        <div className="w-full flex-1 grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-x-5 gap-y-4 lg:gap-10">
           {/* Player list (Top Right on mobile, Top on desktop) */}
           <div className="col-start-2 row-start-1 lg:order-1 lg:col-start-auto lg:row-start-auto">
             <PlayerPanel players={gameState.players} currentPlayerId={active.id} />
@@ -401,7 +413,7 @@ export default function OfflinePlayPage() {
           {/* Predictions (Bottom Right on mobile, Bottom on desktop) */}
           {!winner && (
             <div className="col-start-2 row-start-2 lg:order-3 lg:col-start-auto lg:row-start-auto">
-              <PredictionPanel predictions={predictions} activePlayerId={active.id} />
+              <PredictionPanel predictions={predictions} />
             </div>
           )}
         </div>
@@ -409,9 +421,9 @@ export default function OfflinePlayPage() {
 
       {/* ── Win overlay ── */}
       {winner && (
-        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/90 gap-5 select-none p-6 text-center">
-          <Trophy size={64} className="text-[#FFD700] drop-shadow-[0_0_20px_rgba(255,215,0,0.4)] animate-bounce" />
-          <h2 className="m-0 text-3xl font-black text-primary-500 text-center font-orbitron tracking-wider uppercase">
+        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/95 gap-6 select-none p-6 text-center">
+          <Trophy size={64} className="text-board-500" />
+          <h2 className="text-3xl font-bold text-center font-game">
             {hasBot && !winner.bot ? 'You win!' : `${winner.name} wins!`}
           </h2>
           {gameState.players.length > 1 && (
@@ -419,15 +431,15 @@ export default function OfflinePlayPage() {
           )}
           {hasBot && <StatsLine />}
           <div className="flex flex-col gap-2.5 w-full max-w-xs mt-2">
-            <GamingButton onClick={handleRematch} theme="golden" size="xl" className="w-full">
+            <GamingButton onClick={handleRematch} size="xl" className="w-full">
               Rematch
             </GamingButton>
             {hasBot && (
-              <GamingButton onClick={() => startNext(createBotGame())} theme="classic" size="lg" className="w-full">
-                New Opponent
+              <GamingButton onClick={() => startNext(createBotGame())} theme="secondary" className="w-full">
+                New opponent
               </GamingButton>
             )}
-            <GamingButton onClick={() => router.push('/')} theme="classic" size="lg" className="w-full">
+            <GamingButton onClick={() => router.push('/')} theme="secondary" className="w-full">
               Home
             </GamingButton>
           </div>

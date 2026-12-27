@@ -50,9 +50,9 @@ export function ReactionFeed({ shown }: { shown: ShownReaction[] }) {
         <div
           key={r.id}
           style={{ borderColor: PLAYERS[r.playerId].color }}
-          className="reaction-pop flex items-center gap-2 bg-secondary-900 border-2 rounded-2xl pl-3 pr-2.5 py-1 shadow-md"
+          className="reaction-pop flex items-center gap-2 bg-secondary-900 border-2 rounded-lg pl-3 pr-2.5 py-1"
         >
-          <span className="text-xs font-bold text-secondary-100 max-w-[110px] truncate">{r.name}</span>
+          <span className="text-sm font-bold text-secondary-100 max-w-[110px] truncate">{r.name}</span>
           <span className="text-2xl leading-none">{r.emoji}</span>
         </div>
       ))}
@@ -79,7 +79,7 @@ export function ReactionBar({ onReact, className = '' }: { onReact: (key: Reacti
           title={r.label}
           disabled={cooling}
           onClick={() => { setCooling(true); onReact(r.key) }}
-          className="flex-1 h-11 text-xl leading-none bg-secondary-800 hover:bg-secondary-700 border border-secondary-700 rounded-xl cursor-pointer transition active:scale-90 disabled:opacity-50"
+          className="flex-1 h-11 text-xl leading-none bg-transparent hover:bg-secondary-800 border-0 rounded-lg cursor-pointer transition active:scale-90 disabled:opacity-50"
         >
           {r.emoji}
         </button>

@@ -12,11 +12,11 @@ export default function PlayGuide({ sections, faqs, children }: {
   return (
     <div className="play-shell">
       {children}
-      <div className="play-guide bg-secondary-900">
-        <div className="mx-auto max-w-3xl px-4 py-12 space-y-10">
+      <div className="play-guide reading-page bg-white text-ink">
+        <div className="mx-auto max-w-2xl space-y-14 px-5 py-20">
           <ContentSections sections={sections} />
           <section>
-            <h2 className="mb-4 text-lg sm:text-xl font-bold font-sans text-secondary-100">Common questions</h2>
+            <h2 className="mb-6 text-2xl font-bold">Common questions</h2>
             <FaqList faqs={faqs} />
           </section>
         </div>

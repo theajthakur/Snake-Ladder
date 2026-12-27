@@ -1,7 +1,12 @@
 /**
- * Play tracking through the Google Analytics tag loaded in app/layout.tsx.
- * The tag follows the visitor's cookie consent choice. Never send names or IDs.
+ * Google Analytics. Its script is only downloaded after the visitor allows analytics cookies.
+ * Never send names or IDs.
  */
+const MEASUREMENT_ID = 'G-XSETY6LP77'
+
+let enabled = false
+let loaded = false
+
 type PlayEvent =
   | { name: 'game_started'; params: { mode: 'offline' | 'computer' | 'online'; players: number } }
   | { name: 'game_finished'; params: { mode: 'offline' | 'computer' | 'online'; players: number; result?: 'won' | 'lost' } }
@@ -13,14 +18,26 @@ type PlayEvent =
 
 declare global {
   interface Window {
-    gtag?: (command: 'event', name: string, params: object) => void
+    /** Defined in app/layout.tsx */
+    gtag?: (...args: unknown[]) => void
   }
+}
+
+export function setAnalyticsAllowed(allowed: boolean): void {
+  enabled = allowed
+  if (!allowed || loaded) return
+  loaded = true
+  window.gtag?.('js', new Date())
+  window.gtag?.('config', MEASUREMENT_ID)
+  const script = document.createElement('script')
+  script.async = true
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`
+  document.head.append(script)
 }
 
 export function trackEvent<N extends PlayEvent['name']>(
   name: N,
   params: Extract<PlayEvent, { name: N }>['params'],
 ): void {
-  if (typeof window === 'undefined') return
-  window.gtag?.('event', name, params)
+  if (enabled) window.gtag?.('event', name, params)
 }

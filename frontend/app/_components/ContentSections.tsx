@@ -25,19 +25,19 @@ export function headingId(heading: string): string {
   return heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
-const TEXT = 'text-sm sm:text-base leading-relaxed text-secondary-400'
+const TEXT = 'text-lg leading-[1.7]'
 
 export default function ContentSections({ sections }: { sections: ContentSection[] }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-14">
       {sections.map((section, idx) => {
         const List = section.listType === 'ordered' ? 'ol' : 'ul'
         return (
-          <section key={idx} className="space-y-4">
+          <section key={idx} className="space-y-5">
             {section.heading && (
               <h2
                 id={headingId(section.heading)}
-                className="text-lg sm:text-xl font-bold font-sans text-secondary-100 scroll-mt-20 border-l-2 border-primary-500 pl-3"
+                className="scroll-mt-8 text-2xl font-bold leading-snug"
               >
                 {section.heading}
               </h2>
@@ -46,7 +46,7 @@ export default function ContentSections({ sections }: { sections: ContentSection
               <p key={i} className={TEXT}><RichText text={p} /></p>
             ))}
             {section.listItems && (
-              <List className={`${section.listType === 'ordered' ? 'list-decimal' : 'list-disc'} list-outside space-y-2 pl-6 ${TEXT}`}>
+              <List className={`${section.listType === 'ordered' ? 'list-decimal' : 'list-disc'} list-outside space-y-3 pl-6 ${TEXT}`}>
                 {section.listItems.map((item, i) => (
                   <li key={i}><RichText text={item} /></li>
                 ))}
@@ -54,12 +54,12 @@ export default function ContentSections({ sections }: { sections: ContentSection
             )}
             {section.table && (
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm text-secondary-400">
-                  <caption className="caption-bottom pt-2 text-left text-xs text-secondary-500">{section.table.caption}</caption>
+                <table className="w-full border-collapse text-left text-base">
+                  <caption className="caption-bottom pt-3 text-left text-base text-ink-muted">{section.table.caption}</caption>
                   <thead>
                     <tr>
                       {section.table.headers.map((h) => (
-                        <th key={h} scope="col" className="border-b border-secondary-700 py-2 pr-4 font-bold text-secondary-200">{h}</th>
+                        <th key={h} scope="col" className="border-b-2 border-ink py-3 pr-4 font-bold">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -67,7 +67,7 @@ export default function ContentSections({ sections }: { sections: ContentSection
                     {section.table.rows.map((row, r) => (
                       <tr key={r}>
                         {row.map((cell, c) => (
-                          <td key={c} className="border-b border-secondary-800 py-2 pr-4">{cell}</td>
+                          <td key={c} className="border-b border-line py-3 pr-4">{cell}</td>
                         ))}
                       </tr>
                     ))}

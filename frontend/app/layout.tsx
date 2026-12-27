@@ -1,23 +1,11 @@
 import type { Metadata } from "next";
-import { Orbitron, Inter, Poppins } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import ConsentDialog from "@/app/_components/ConsentDialog";
 import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
-const orbitron = Orbitron({
-  variable: "--font-orbitron",
-  subsets: ["latin"],
-});
-
-const poppins = Poppins({
-  variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
+const textFace = Figtree({
+  variable: "--font-text-face",
   subsets: ["latin"],
 });
 
@@ -62,22 +50,16 @@ export const metadata: Metadata = {
   },
 };
 
-import CursorManager from "@/app/_components/CursorManager";
-import ConsentDialog from "@/app/_components/ConsentDialog";
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${poppins.variable} ${orbitron.variable} ${inter.variable} m-0 p-0`}
-    >
+    <html lang="en" className={textFace.variable}>
       <head>
-        {/* Google Consent Mode v2 Default Settings */}
-        <script
+        {/* Google may store nothing until the visitor allows it. Analytics itself loads from lib/analytics.ts. */}
+        <script suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];
@@ -91,30 +73,11 @@ export default function RootLayout({
             `,
           }}
         />
-        {/* Google tag (gtag.js) */}
-        <script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-XSETY6LP77"
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){window.dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-XSETY6LP77');
-            `,
-          }}
-        />
       </head>
-      <body className="m-0 p-0 bg-secondary-900 text-secondary-100 min-h-screen">
-        <CursorManager />
-        <Analytics />
-        <SpeedInsights />
+      <body>
         {children}
         <ConsentDialog />
       </body>
     </html>
   );
 }
-

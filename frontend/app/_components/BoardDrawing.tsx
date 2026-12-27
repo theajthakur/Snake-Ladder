@@ -66,8 +66,8 @@ export default function BoardDrawing({ jumps }: { jumps: Jumps }) {
         return (
           <g key={cell}>
             <rect x={x - 50} y={y - 50} width={SIZE} height={SIZE} fill={cell === 100 ? '#ffd54a' : even ? '#fff4d6' : '#ffffff'} stroke="#444" strokeWidth={2} />
-            {cell === 1 && <text x={x} y={y + 38} fontSize={20} textAnchor="middle" fontFamily="Arial, sans-serif" fill="#222">START</text>}
-            {cell === 100 && <text x={x} y={y + 38} fontSize={20} textAnchor="middle" fontFamily="Arial, sans-serif" fill="#222">FINISH</text>}
+            {cell === 1 && <text x={x} y={y + 38} fontSize={20} textAnchor="middle" fontFamily="Arial, sans-serif" fill="#222">Start</text>}
+            {cell === 100 && <text x={x} y={y + 38} fontSize={20} textAnchor="middle" fontFamily="Arial, sans-serif" fill="#222">Finish</text>}
           </g>
         )
       })}

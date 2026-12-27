@@ -21,6 +21,7 @@ import {
   isGameGone,
   type GameState,
 } from '@/lib/game'
+import { randomNickname } from '@/lib/nicknames'
 import { loadPlayerToken, savePlayerToken } from '@/lib/playerSession'
 import { trackEvent } from '@/lib/analytics'
 import { recordResult } from '@/lib/playerStats'
@@ -36,10 +37,13 @@ import { soundManager } from '@/app/_utils/sound'
 import SoundToggleButton from '@/app/_components/SoundToggleButton'
 import GamingButton from '@/app/_components/GamingButton'
 import InviteShare from '@/app/_components/InviteShare'
-import QuickStartToggle from '@/app/_components/QuickStartToggle'
+import LobbyShell from '@/app/_components/LobbyShell'
+import OnlineLobby, { type RoomSettings } from '@/app/_components/OnlineLobby'
+import PlayerToken from '@/app/_components/PlayerToken'
+import { ErrorNote, FIELD, LABEL } from '@/app/_components/FormControls'
 import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
 import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
-import { Globe, Dices, AlertTriangle, Trophy, Home, Loader2 } from 'lucide-react'
+import { AlertTriangle, Trophy, Home } from 'lucide-react'
 
 
 const STEP_MS = 180
@@ -74,20 +78,13 @@ function resetBoard(state: GameState): GameState {
   return { ...state, winner: null, player_statuses: Object.fromEntries(players) }
 }
 
-const GAMING_NAMES = [
-  'AlphaLobo', 'BetaSnake', 'PixelMax', 'NeoClimber',
-  'ApexRoller', 'CyberFang', 'DoomLadder', 'HyperStep',
-  'OmegaRider', 'SonicCube', 'Toxico', 'SkyHigh',
-  'NovaRacer', 'DeltaDash', 'RogueDie', 'VoltGrip'
-]
-
 const LOSER_QUOTES = [
-  "Better luck next time! Keep climbing!",
-  "Every fall is a chance to climb higher!",
-  "The snakes are tricky, but you will conquer them next time!",
-  "So close! You'll get them in the next game!",
-  "GG! The ladders are waiting for your comeback!",
-  "Don't lose heart! The next roll could be your 6!"
+  "Better luck next time. Keep climbing.",
+  "Every fall is a chance to climb higher.",
+  "The snakes are tricky, but there is always a next time.",
+  "You’ll get them in the next game.",
+  "Good game. The ladders are waiting for your comeback.",
+  "Don't lose heart. The next game could be yours."
 ]
 
 function OnlinePlayContent() {
@@ -107,16 +104,9 @@ function OnlinePlayContent() {
   const [busy, setBusy] = useState(false)
   const [visualState, setVisualState] = useState<VisualState>({ type: 'idle' })
 
-  const [onlineName, setOnlineName] = useState<string>(() => {
-    const randomIdx = Math.floor(Math.random() * GAMING_NAMES.length);
-    return GAMING_NAMES[randomIdx];
-  })
-  const [joinInput, setJoinInput] = useState('')
-  const [playerCount, setPlayerCount] = useState<number>(2)
-  const [isPublic, setIsPublic] = useState<boolean>(false)
-  const [quickStart, setQuickStart] = useState(true)
-  // Opened from a friend's link: ask for a name and nothing else
-  const [invited, setInvited] = useState(false)
+  const [onlineName, setOnlineName] = useState(randomNickname)
+  // Room code from a friend's link: ask for a name and nothing else
+  const [invitedTo, setInvitedTo] = useState<string | null>(null)
   const [joining, setJoining] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [diceValue, setDiceValue] = useState<number>(1)
@@ -142,8 +132,7 @@ function OnlinePlayContent() {
     const savedToken = pid ? loadPlayerToken(gid, pid) : null
     if (savedToken === null) {
       // Someone else's link: offer to join that room as a new player
-      setJoinInput(gid)
-      setInvited(true)
+      setInvitedTo(gid)
       return
     }
     setGameId(gid)
@@ -167,7 +156,10 @@ function OnlinePlayContent() {
     }
   }, [diceRolling])
 
-  useEffect(() => { soundManager.preload() }, [])
+  const boardOpen = gameState?.game_started ?? false
+  useEffect(() => {
+    if (boardOpen) soundManager.preload()
+  }, [boardOpen])
 
   /** Plays one roll on the board: step cell by cell, then slide on a snake or ladder. */
   const animateRoll = useCallback(async (pid: string, oldPos: number, rollVal: number, targetPos: number) => {
@@ -342,49 +334,43 @@ function OnlinePlayContent() {
     slideResolveRef.current = null
   }, [])
 
-  // Create Lobby
-  const handleHost = async () => {
-    if (!onlineName.trim()) {
-      setErrorMsg("Please enter your nickname")
-      return
-    }
-    setErrorMsg(null)
-    try {
-      const gameRes = await apiStartGame(playerCount, isPublic, quickStart)
-      const playerRes = await apiJoinGame(gameRes.game_id, onlineName.trim())
-
-      const nextGid = gameRes.game_id
-      const nextPid = playerRes.game.player_id
-
-      savePlayerToken(nextGid, nextPid, playerRes.game.token ?? '')
-
-      trackEvent('room_created', { players: playerCount, visibility: isPublic ? 'public' : 'private' })
-      router.replace(`/play/online?game_id=${nextGid}&player_id=${nextPid}`)
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to host lobby")
-    }
+  const enterRoom = async (roomId: string) => {
+    const { game } = await apiJoinGame(roomId, onlineName.trim())
+    savePlayerToken(roomId, game.player_id, game.token ?? '')
+    router.replace(`/play/online?game_id=${roomId}&player_id=${game.player_id}`)
   }
 
-  // Join existing lobby
-  const handleJoin = async () => {
+  const handleHost = async ({ players, isPublic, quickStart }: RoomSettings) => {
     if (!onlineName.trim()) {
-      setErrorMsg("Please enter your nickname")
+      setErrorMsg('Please enter your nickname.')
       return
     }
-    if (!joinInput.trim()) return
     setErrorMsg(null)
     setJoining(true)
     try {
-      const nextGid = joinInput.trim().toLowerCase()
-      const playerRes = await apiJoinGame(nextGid, onlineName.trim())
-      const nextPid = playerRes.game.player_id
+      const { game_id } = await apiStartGame(players, isPublic, quickStart)
+      await enterRoom(game_id)
+      trackEvent('room_created', { players, visibility: isPublic ? 'public' : 'private' })
+    } catch (err) {
+      setErrorMsg((err instanceof Error && err.message) || 'We could not create the room. Please try again.')
+    } finally {
+      setJoining(false)
+    }
+  }
 
-      savePlayerToken(nextGid, nextPid, playerRes.game.token ?? '')
-
-      trackEvent('room_joined', { source: invited ? 'link' : 'code' })
-      router.replace(`/play/online?game_id=${nextGid}&player_id=${nextPid}`)
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to join lobby")
+  const handleJoin = async (code: string, source: 'code' | 'link' | 'open_list') => {
+    if (!onlineName.trim()) {
+      setErrorMsg('Please enter your nickname.')
+      return
+    }
+    if (!code.trim()) return
+    setErrorMsg(null)
+    setJoining(true)
+    try {
+      await enterRoom(code.trim().toLowerCase())
+      trackEvent('room_joined', { source })
+    } catch (err) {
+      setErrorMsg((err instanceof Error && err.message) || 'We could not join that room. Please try again.')
     } finally {
       setJoining(false)
     }
@@ -510,238 +496,96 @@ function OnlinePlayContent() {
   }, [gameId, playerId, token, gameState, animateRoll, reportFinish])
 
   // Opened from a friend's invite link
-  if (invited && !playerId) {
+  if (invitedTo && !playerId) {
     return (
-      <div className="flex min-h-screen w-screen items-center justify-center bg-secondary-900 p-4 font-sans text-secondary-100">
-        <form
-          onSubmit={(e) => { e.preventDefault(); handleJoin() }}
-          className="w-full max-w-md bg-secondary-800 border border-secondary-700 rounded-2xl p-8 shadow-sm"
-        >
-          <div className="text-center mb-6 flex flex-col items-center">
-            <Dices size={44} className="text-primary-500 mb-3" />
-            <h1 className="text-2xl font-black tracking-tight">You&apos;re invited to play</h1>
-            <p className="text-sm text-secondary-400 mt-2">Snake &amp; Ladder, room {joinInput}</p>
-          </div>
-
-          {errorMsg && (
-            <div role="alert" className="mb-5 p-3 text-xs bg-primary-950/20 border border-primary-800/40 text-primary-400 rounded-lg font-bold flex items-center gap-1.5">
-              <AlertTriangle size={12} className="shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          <label htmlFor="invite-name" className="block mb-1.5 text-xs font-bold text-secondary-300">
-            Your nickname
-          </label>
-          <input
-            id="invite-name"
-            type="text"
-            maxLength={15}
-            value={onlineName}
-            onChange={(e) => setOnlineName(e.target.value)}
-            className="w-full mb-4 bg-secondary-900 border border-secondary-700 focus:border-secondary-500 rounded-xl px-3.5 py-3 text-base font-semibold outline-none text-white"
-          />
-          <div className="flex flex-col gap-2.5">
-            <GamingButton type="submit" disabled={joining} theme="golden" size="xl" className="w-full">
-              {joining ? 'Joining...' : 'Join Game'}
-            </GamingButton>
-            <GamingButton type="button" onClick={handlePlayBot} theme="classic" size="lg" className="w-full">
-              Play a Bot Instead
-            </GamingButton>
-          </div>
-        </form>
-      </div>
-    )
-  }
-
-  // Lobby view before game details are loaded
-  if (!gameId || !playerId) {
-    return (
-      <div data-lobby className="flex min-h-screen w-full items-center justify-center bg-secondary-900 p-4 font-sans text-secondary-100">
-        <div className="relative z-10 w-full max-w-md bg-secondary-800 border border-secondary-700 rounded-2xl p-8 shadow-sm">
-          <div className="text-center mb-8 flex flex-col items-center">
-            <div className="flex justify-center gap-3.5 mb-3 text-primary-500">
-              <Globe size={40} />
-              <Dices size={40} />
-            </div>
-            <h1 className="text-2xl font-black tracking-tight text-secondary-100">
-              Snake &amp; Ladder Multiplayer
-            </h1>
-            <p className="text-xs text-secondary-400 mt-2 font-medium">
-              Create a room or join a friend’s. No sign-up.
-            </p>
-          </div>
-
-          {errorMsg && (
-            <div className="mb-5 p-3 text-xs bg-primary-950/20 border border-primary-800/40 text-primary-400 rounded-lg font-bold flex items-center gap-1.5">
-              <AlertTriangle size={12} className="shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* Nickname input */}
-          <div className="mb-6 pb-6 border-b border-secondary-700/50">
-            <label className="block mb-1.5 text-[0.6rem] font-bold uppercase text-secondary-500">
-              Your Nickname
-            </label>
+      <LobbyShell title="You’re invited to play" intro={`Snake & Ladder, room ${invitedTo}`}>
+        <form onSubmit={(e) => { e.preventDefault(); handleJoin(invitedTo, 'link') }} className="space-y-8">
+          <div>
+            <label htmlFor="invite-name" className={LABEL}>Your nickname</label>
             <input
+              id="invite-name"
               type="text"
+              required
               maxLength={15}
               value={onlineName}
               onChange={(e) => setOnlineName(e.target.value)}
-              placeholder="Enter Nickname"
-              className="w-full bg-secondary-900 border border-secondary-700 focus:border-secondary-600 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none text-white animate-pulse-subtle"
+              className={FIELD}
             />
           </div>
-
-          {/* Host Setup */}
-          <div className="mb-6 pb-6 border-b border-secondary-700/50">
-            <h2 className="text-xs font-bold text-secondary-300 uppercase tracking-wide mb-3">
-              Host a new game
-            </h2>
-            <div className="flex gap-2 mb-3">
-              {[2, 3, 4].map((count) => (
-                <button
-                  key={count}
-                  onClick={() => setPlayerCount(count)}
-                  className={`flex-1 py-2 text-xs font-bold rounded-lg border cursor-pointer ${playerCount === count
-                    ? 'border-primary-500 bg-primary-950/20 text-primary-400'
-                    : 'border-secondary-700 bg-secondary-900/50 text-secondary-400 hover:border-secondary-600'
-                    }`}
-                >
-                  {count} Players
-                </button>
-              ))}
-            </div>
-
-            {/* Lobby Visibility */}
-            <div className="flex gap-2 mb-3">
-              <button
-                onClick={() => setIsPublic(true)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg border cursor-pointer ${
-                  isPublic
-                    ? 'border-primary-500 bg-primary-950/20 text-primary-400'
-                    : 'border-secondary-700 bg-secondary-900/50 text-secondary-400 hover:border-secondary-600'
-                }`}
-              >
-                Anyone Can Join
-              </button>
-              <button
-                onClick={() => setIsPublic(false)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg border cursor-pointer ${
-                  !isPublic
-                    ? 'border-primary-500 bg-primary-950/20 text-primary-400'
-                    : 'border-secondary-700 bg-secondary-900/50 text-secondary-400 hover:border-secondary-600'
-                }`}
-              >
-                Friends Only
-              </button>
-            </div>
-            <QuickStartToggle checked={quickStart} onChange={setQuickStart} />
-            <button
-              onClick={handleHost}
-              className="w-full py-3 bg-primary-600 hover:bg-primary-500 text-white text-xs font-extrabold tracking-wider rounded-xl cursor-pointer transition-colors border-0"
-            >
-              Host Session
-            </button>
+          {errorMsg && <ErrorNote>{errorMsg}</ErrorNote>}
+          <div className="space-y-4">
+            <GamingButton type="submit" disabled={joining} size="xl" className="w-full">
+              {joining ? 'Joining...' : 'Join game'}
+            </GamingButton>
+            <GamingButton onClick={handlePlayBot} theme="secondary" className="w-full">Play a bot instead</GamingButton>
           </div>
+        </form>
+      </LobbyShell>
+    )
+  }
 
-          {/* Join Setup */}
-          <div>
-            <h2 className="text-xs font-bold text-secondary-300 uppercase tracking-wide mb-3">
-              Join existing game
-            </h2>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={joinInput}
-                onChange={(e) => setJoinInput(e.target.value)}
-                placeholder="Enter invite code"
-                className="flex-1 bg-secondary-900 border border-secondary-700 rounded-xl px-3 py-2.5 text-xs font-semibold outline-none focus:border-secondary-600 text-white"
-              />
-              <button
-                onClick={handleJoin}
-                className="px-5 bg-secondary-700 hover:bg-secondary-600 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors border-0"
-              >
-                Join
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+  if (!gameId || !playerId) {
+    return (
+      <OnlineLobby
+        name={onlineName}
+        onNameChange={setOnlineName}
+        onHost={handleHost}
+        onJoin={handleJoin}
+        onPlayBot={handlePlayBot}
+        busy={joining}
+        error={errorMsg}
+      />
     )
   }
 
   if (expired && !winner) {
     return (
-      <div className="flex min-h-screen w-screen items-center justify-center bg-secondary-900 p-4 font-sans text-secondary-100">
-        <div className="w-full max-w-md bg-secondary-800 border border-secondary-700 rounded-2xl p-8 shadow-sm text-center">
-          <AlertTriangle className="w-10 h-10 text-primary-500 mx-auto mb-4" />
-          <h1 className="text-xl font-black mb-2">This room has closed</h1>
-          <p className="text-xs text-secondary-400 mb-6 font-medium">
-            Rooms close after 5 minutes without any players. If you were away, the others may have started a rematch without you.
-          </p>
-          <div className="flex flex-col gap-2.5">
-            <GamingButton onClick={() => router.push('/')} theme="primary" className="w-full">
-              Back to Home
-            </GamingButton>
-            <GamingButton onClick={handlePlayBot} theme="classic" size="sm" className="w-full">
-              Play a Bot
-            </GamingButton>
-          </div>
+      <LobbyShell
+        title="This room has closed"
+        intro="Rooms close after 5 minutes without any players. If you were away, the others may have started a rematch without you."
+      >
+        <div className="space-y-4">
+          <GamingButton onClick={handlePlayBot} className="w-full">Play a bot</GamingButton>
+          <GamingButton onClick={() => router.push('/')} theme="secondary" className="w-full">Back to home</GamingButton>
         </div>
-      </div>
+      </LobbyShell>
     )
   }
 
-  // Waiting screen if lobby is not full
+  // Not everyone is here yet
   if (gameState && !gameState.game_started) {
+    const joined = Object.values(gameState.player_statuses)
     return (
-      <div className="flex min-h-screen w-screen items-center justify-center bg-secondary-900 p-4 font-sans text-secondary-100">
-        <div className="relative z-10 w-full max-w-md bg-secondary-800 border border-secondary-700 rounded-2xl p-8 shadow-sm text-center">
-          <Loader2 className="w-10 h-10 text-primary-500 animate-spin mx-auto mb-4" />
-          <h1 className="text-xl font-black mb-2">Waiting for Players...</h1>
-          <p className="text-xs text-secondary-400 mb-6 font-medium">
-            Lobby limit: {gameState.player_size} players
-          </p>
-
-          <div className="bg-secondary-900 p-3.5 border border-secondary-700 rounded-xl mb-6 text-left">
-            <span className="text-[0.6rem] font-bold text-secondary-500 uppercase tracking-wider block mb-1">
-              Invite Code (Game ID)
-            </span>
-            <code className="text-xs font-mono font-bold text-primary-400 select-all block break-all">
-              {gameId}
-            </code>
-          </div>
-
-          <div className="mb-6">
+      <LobbyShell title="Waiting for players" intro="Send the link to your friends. The game starts by itself when the room is full.">
+        <div className="space-y-10">
+          <div>
             <InviteShare gameId={gameId} />
+            <p className="mt-5 text-base text-secondary-300">
+              Or give them this code:{' '}
+              <code className="select-all break-all font-mono text-lg font-bold text-board-400">{gameId}</code>
+            </p>
           </div>
-
-          <div className="text-xs text-secondary-500 font-bold uppercase tracking-wider">
-            Connected: {Object.keys(gameState.player_statuses).length} / {gameState.player_size}
+          <div>
+            <h2 className="mb-4 text-base font-bold" aria-live="polite">{joined.length} of {gameState.player_size} players are here</h2>
+            <ul className="list-none space-y-4 p-0">
+              {Array.from({ length: gameState.player_size }, (_, i) => (
+                <li key={i} className={`flex items-center gap-3 text-base ${joined[i] ? '' : 'text-secondary-500'}`}>
+                  {joined[i] ? <PlayerToken playerId={i as 0 | 1 | 2 | 3} size={32} /> : <span className="h-8 w-8" />}
+                  {joined[i]?.name ?? 'Free seat'}
+                </li>
+              ))}
+            </ul>
           </div>
-
-          <div className="flex gap-2.5 mt-6">
-            <GamingButton onClick={handleLeaveWaiting} theme="classic" size="sm" className="flex-1">
-              Leave
-            </GamingButton>
-            <GamingButton onClick={handlePlayBot} theme="classic" size="sm" className="flex-1">
-              Play a Bot
-            </GamingButton>
+          <div className="space-y-4">
+            <GamingButton onClick={handlePlayBot} theme="secondary" className="w-full">Play a bot instead</GamingButton>
+            <GamingButton onClick={handleLeaveWaiting} theme="secondary" className="w-full">Leave room</GamingButton>
           </div>
         </div>
-      </div>
+      </LobbyShell>
     )
   }
 
-  if (!gameState) {
-    return (
-      <div className="flex min-h-screen w-screen items-center justify-center bg-secondary-900 font-sans text-secondary-400 text-xs italic">
-        Connecting to game server...
-      </div>
-    )
-  }
+  if (!gameState) return <LobbyShell title="Connecting..." />
 
   const isMyTurn = gameState.current_turn === playerId
   const myStatus = gameState.player_statuses[playerId]
@@ -815,11 +659,11 @@ function OnlinePlayContent() {
 
 
   return (
-    <div className="w-screen h-screen overflow-hidden m-0 p-0 bg-secondary-900 flex flex-col lg:flex-row">
+    <div className="w-screen h-dvh overflow-hidden p-0 bg-secondary-900 flex flex-col lg:flex-row">
       {/* Lobby Error Banner */}
       {errorMsg && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1001] p-3 text-xs bg-primary-950 border border-primary-800 text-primary-400 rounded-lg font-bold shadow-md flex items-center gap-1.5">
-          <AlertTriangle size={12} className="shrink-0" />
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1001] px-4 py-3 text-sm bg-secondary-800 border border-primary-500 text-primary-400 rounded-lg font-bold flex items-center gap-2">
+          <AlertTriangle size={16} className="shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -832,10 +676,11 @@ function OnlinePlayContent() {
           className="flex-1 min-h-0 w-full relative flex items-center justify-center p-4"
         >
           {/* Floating Actions Segmented Group */}
-          <div className="flex absolute top-4 left-4 z-50 items-center bg-secondary-900 border border-secondary-700 rounded-xl overflow-hidden shadow-sm select-none">
+          <div className="flex absolute top-4 left-4 z-50 items-center bg-secondary-900 rounded-lg overflow-hidden select-none">
             <button
               onClick={handleLeaveGame}
               title="Leave game"
+              aria-label="Leave game"
               className="flex items-center justify-center p-2.5 text-secondary-300 hover:text-secondary-100 hover:bg-secondary-800/60 cursor-pointer transition-colors border-0 border-r border-secondary-800"
             >
               <Home size={18} strokeWidth={2.5} />
@@ -876,9 +721,9 @@ function OnlinePlayContent() {
       </div>
 
       {/* ── Right/Lower side: Sidebar / Panel ── */}
-      <div className="h-[40%] lg:h-full lg:w-80 border-t lg:border-t-0 lg:border-l border-secondary-800 bg-secondary-900 p-3 lg:p-4 select-none shrink-0 overflow-y-auto flex flex-col gap-3 lg:gap-4">
+      <div className="h-[40%] lg:h-full lg:w-80 border-t lg:border-t-0 lg:border-l border-secondary-800 bg-secondary-900 p-4 lg:p-6 select-none shrink-0 overflow-y-auto flex flex-col gap-4 lg:gap-8">
         {!winner && <ReactionBar onReact={handleReact} className="shrink-0 lg:order-last" />}
-        <div className="w-full flex-1 grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-3 lg:gap-4">
+        <div className="w-full flex-1 grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-x-5 gap-y-4 lg:gap-10">
           {/* Player list (Top Right on mobile, Top on desktop) */}
           <div className="col-start-2 row-start-1 lg:order-1 lg:col-start-auto lg:row-start-auto">
             <PlayerPanel players={formatPlayers} currentPlayerId={activePlayerObj.id} />
@@ -895,8 +740,8 @@ function OnlinePlayContent() {
                 disabled={busy || !isMyTurn}
               />
               {isMyTurn && (
-                <p className="mt-2 text-center text-[0.6rem] text-secondary-500">
-                  Roll within 60 seconds or your turn is skipped
+                <p className="mt-2 text-center text-sm text-secondary-400">
+                  You have 60 seconds to roll
                 </p>
               )}
             </div>
@@ -905,7 +750,7 @@ function OnlinePlayContent() {
           {/* Predictions (Bottom Right on mobile, Bottom on desktop) */}
           {!winner && isMyTurn && (
             <div className="col-start-2 row-start-2 lg:order-3 lg:col-start-auto lg:row-start-auto">
-              <PredictionPanel predictions={predictions} activePlayerId={activePlayerObj.id} />
+              <PredictionPanel predictions={predictions} />
             </div>
           )}
         </div>
@@ -913,33 +758,28 @@ function OnlinePlayContent() {
 
       {/* ── Win overlay ── */}
       {winner && (
-        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/95 gap-5 select-none p-6 text-center">
+        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/95 gap-6 select-none p-6 text-center">
           {winner === 'You' ? (
             <>
-              <Trophy size={72} className="text-[#FFD700] drop-shadow-[0_0_20px_rgba(255,215,0,0.5)] animate-bounce" />
-              <h2 className="m-0 text-3xl font-black text-primary-400 font-orbitron tracking-wider uppercase">
-                Congratulations!
+              <Trophy size={72} className="text-board-500" />
+              <h2 className="text-3xl font-bold font-game">
+                You win!
               </h2>
-              <p className="text-secondary-200 text-sm font-bold max-w-sm mt-1">
-                {wonByOthersLeaving ? 'Everyone else left, so you win!' : 'You won the game! Master of the board!'}
+              <p className="text-base text-secondary-300">
+                {wonByOthersLeaving ? 'Everyone else left the game.' : 'You reached 100 first.'}
               </p>
             </>
           ) : (
             <>
-              <div className="w-16 h-16 rounded-full bg-secondary-900 border border-secondary-800 flex items-center justify-center text-secondary-500 mb-2">
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-              <h2 className="m-0 text-3xl font-black text-secondary-300 font-orbitron tracking-wider uppercase">
-                Game Over
+              <h2 className="text-3xl font-bold font-game">
+                Game over
               </h2>
-              <p className="text-secondary-100 text-xs font-bold mt-1">
-                {wonByOthersLeaving ? `${winner} was the last player left.` : `${winner} reached cell 100 first.`}
+              <p className="text-base text-secondary-300">
+                {wonByOthersLeaving ? `${winner} was the last player left.` : `${winner} reached 100 first.`}
               </p>
               {loserQuote && (
-                <p className="text-primary-450 text-xs italic font-bold max-w-xs mt-3 bg-secondary-900/60 py-2.5 px-4 rounded-xl border border-secondary-800">
-                  "{loserQuote}"
+                <p className="max-w-xs text-base text-secondary-300">
+                  {loserQuote}
                 </p>
               )}
             </>
@@ -954,7 +794,7 @@ function OnlinePlayContent() {
           <StatsLine />
 
           <div className="flex flex-col gap-3 w-full max-w-xs">
-            <p aria-live="polite" className="m-0 min-h-5 text-sm font-semibold text-secondary-200">
+            <p aria-live="polite" className="min-h-5 text-sm font-semibold text-secondary-200">
               {rematchOver
                 ? (expired ? 'This room has closed.' : 'Nobody else is left for a rematch.')
                 : rematchAsked
@@ -962,18 +802,18 @@ function OnlinePlayContent() {
                   : othersReady.length > 0 && `${othersReady.map((p) => p.name).join(' and ')} ${othersReady.length > 1 ? 'want' : 'wants'} a rematch!`}
             </p>
             {rematchOver ? (
-              <GamingButton onClick={handlePlayBot} theme="golden" size="xl" className="w-full">
-                Play a Bot
+              <GamingButton onClick={handlePlayBot} size="xl" className="w-full">
+                Play a bot
               </GamingButton>
             ) : (
               <>
-                <GamingButton onClick={handleRematch} disabled={rematchAsked} theme="golden" size="xl" className="w-full">
-                  {rematchAsked ? 'Rematch Requested' : 'Rematch'}
+                <GamingButton onClick={handleRematch} disabled={rematchAsked} size="xl" className="w-full">
+                  {rematchAsked ? 'Rematch requested' : 'Rematch'}
                 </GamingButton>
                 <ReactionBar onReact={handleReact} />
               </>
             )}
-            <GamingButton onClick={handleHomeAfterGame} theme="classic" size="lg" className="w-full">
+            <GamingButton onClick={handleHomeAfterGame} theme="secondary" className="w-full">
               Home
             </GamingButton>
           </div>
@@ -987,10 +827,7 @@ export default function OnlinePlayPage() {
   return (
     <Suspense
       fallback={
-        <div data-lobby className="flex min-h-screen w-full flex-col items-center justify-center gap-2 bg-secondary-900 font-sans text-secondary-100">
-          <h1 className="m-0 text-2xl font-black tracking-tight">Snake &amp; Ladder Multiplayer</h1>
-          <p className="m-0 text-sm text-secondary-400">Loading...</p>
-        </div>
+        <LobbyShell withGuide title="Snake & Ladder multiplayer" intro="Loading..." />
       }
     >
       <OnlinePlayContent />

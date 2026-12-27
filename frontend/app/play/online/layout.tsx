@@ -14,8 +14,8 @@ const SECTIONS = [
   {
     heading: 'Play Snake and Ladder with friends online',
     paragraphs: [
-      'Host a room above, then send the link to your friends. They open it on any phone or computer, type a nickname, and join. The game starts when the room is full.',
-      'Choose **Friends Only** to keep the room private, or **Anyone Can Join** to meet other players. For each step in detail, see [how to play online with friends](/multiplayer-guide).',
+      'Create a room above, then send the link to your friends. They open it on any phone or computer, type a nickname, and join. The game starts when the room is full.',
+      'Choose **Friends only** to keep the room private, or **Anyone** to meet other players. For each step in detail, see [how to play online with friends](/multiplayer-guide).',
     ],
   },
   {
@@ -34,11 +34,11 @@ const SECTIONS = [
 const FAQS = [
   {
     question: 'Where is my invite code?',
-    answer: 'You see it in the waiting room after you host. You can copy the full link there too, which is easier for your friends.',
+    answer: 'You see it in the waiting room after you create a room. You can copy the full link there too, which is easier for your friends.',
   },
   {
     question: 'Can I play if nobody I know is online?',
-    answer: 'Yes. Tap Play Now on the [home page](/). You join a waiting player if there is one, or play a bot.',
+    answer: 'Yes. Tap Play now on the [home page](/). You join a waiting player if there is one, or play a bot.',
   },
   {
     question: 'Can we play on one phone instead?',

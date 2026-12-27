@@ -1,10 +1,10 @@
+/** Game sounds. Import this only from the game screens: menus, articles and buttons stay silent. */
 const SOUND_FILES = {
   ladder: '/effects/ladder-climb.mp3',
   firstSix: '/effects/marker-enabled.mp3',
   step: '/effects/moving-marker.mp3',
   snake: '/effects/snake-bite.mp3',
   win: '/effects/winner.mp3',
-  click: '/effects/game-click.mp3',
   diceRoll: '/effects/rolling-dice.mp3',
 } as const;
 
@@ -40,7 +40,7 @@ class SoundManager {
   }
 
   public play(soundName: Exclude<SoundName, 'diceRoll'>) {
-    if (this.muted && soundName !== 'click') return;
+    if (this.muted) return;
     const audio = this.get(soundName);
     if (audio) {
       try {
@@ -57,6 +57,7 @@ class SoundManager {
   }
 
   public playDiceRoll() {
+    if (this.muted) return;
     const audio = this.get('diceRoll');
     if (audio) {
       try {
@@ -85,6 +86,7 @@ class SoundManager {
 
   public setMute(mute: boolean) {
     this.muted = mute;
+    if (mute) this.stopDiceRoll();
     try {
       localStorage.setItem('game_sound_muted', String(mute));
     } catch (e) {

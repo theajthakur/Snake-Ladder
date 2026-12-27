@@ -21,7 +21,7 @@ const SECTIONS = [
   {
     heading: 'Play against the computer',
     paragraphs: [
-      'No one to play with? Tap **Play a Bot Instead**. The bot rolls the same dice as you, so you have an equal chance. The game counts your wins and your best streak on this device.',
+      'No one to play with? Tap **Play a bot**. The bot rolls the same dice as you, so you have an equal chance. The game counts your wins and your best streak on this device.',
     ],
   },
 ]

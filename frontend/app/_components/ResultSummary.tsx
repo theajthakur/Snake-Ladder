@@ -6,14 +6,14 @@ import { loadStats } from '@/lib/playerStats'
 /** Games won by each player since they started playing together. */
 export function ScoreLine({ players }: { players: { name: string; wins: number }[] }) {
   return (
-    <ul aria-label="Score" className="m-0 p-0 list-none flex flex-wrap justify-center gap-2.5">
+    <ul aria-label="Score" className="p-0 list-none flex flex-wrap justify-center gap-x-8 gap-y-2">
       {players.map((p, i) => (
         <li
           key={i}
-          className="flex items-center gap-2.5 bg-secondary-800 border border-secondary-700 rounded-xl px-4 py-2"
+          className="flex items-center gap-3 text-lg"
         >
-          <span className="text-sm font-bold text-secondary-200 max-w-[130px] truncate">{p.name}</span>
-          <span className="text-2xl font-black text-white leading-none">{p.wins}</span>
+          <span className="max-w-[140px] truncate text-secondary-300">{p.name}</span>
+          <span className="font-bold">{p.wins}</span>
         </li>
       ))}
     </ul>
@@ -25,7 +25,7 @@ export function StatsLine() {
   const [stats] = useState(loadStats)
   if (stats.played === 0) return null
   return (
-    <p className="m-0 text-sm font-semibold text-secondary-300">
+    <p className="text-base text-secondary-300">
       {stats.streak >= 2
         ? `${stats.streak} wins in a row${stats.streak >= stats.bestStreak ? ', your best yet!' : '!'}`
         : `You've won ${stats.won} of ${stats.played} ${stats.played === 1 ? 'game' : 'games'}`}

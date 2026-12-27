@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { buttonClass } from './GamingButton'
 import { ladderMap, snakeMap } from '@/app/data/boardData'
 import { simulateGame } from '@/lib/boardOdds'
 
@@ -40,14 +41,14 @@ export default function OddsSimulator() {
   const highest = result ? Math.max(...result.shares) : 1
 
   return (
-    <div className="rounded-xl border border-secondary-700 p-5 font-sans">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm font-bold text-secondary-200">
+    <div className="border-y border-line py-8">
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="text-base font-bold">
           <span className="mb-1.5 block">Players</span>
           <select
             value={players}
             onChange={(e) => setPlayers(Number(e.target.value))}
-            className="rounded-lg border border-secondary-700 bg-secondary-900 px-3 py-2.5 text-base text-secondary-100"
+            className="min-h-12 rounded-lg border border-ink-muted bg-white px-4 text-base"
           >
             {[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}
           </select>
@@ -55,7 +56,7 @@ export default function OddsSimulator() {
         <button
           type="button"
           onClick={() => setResult(run(players))}
-          className="cursor-pointer rounded-lg border-0 bg-primary-600 px-5 py-3 text-sm font-bold text-white hover:bg-primary-500"
+          className={buttonClass()}
         >
           Play 10,000 games
         </button>
@@ -64,22 +65,22 @@ export default function OddsSimulator() {
       <div aria-live="polite">
         {result && (
           <>
-            <p className="mt-5 mb-4 text-sm sm:text-base leading-relaxed text-secondary-300">
+            <p className="mb-6 mt-8 text-lg leading-relaxed">
               With {result.players} {result.players === 1 ? 'player' : 'players'}, a game took{' '}
-              <strong className="text-secondary-100">{result.average.toFixed(1)} rounds on average</strong>.
+              <strong>{result.average.toFixed(1)} rounds on average</strong>.
               The shortest took {result.shortest} and the longest {result.longest}.
             </p>
-            <table className="w-full border-collapse text-sm text-secondary-400">
-              <caption className="pb-2 text-left text-xs text-secondary-500">Share of games by length, in rounds</caption>
+            <table className="w-full border-collapse text-base">
+              <caption className="pb-3 text-left text-base text-ink-muted">Share of games by length, in rounds</caption>
               <tbody>
                 {result.shares.map((share, i) => (
                   <tr key={i}>
-                    <th scope="row" className="w-20 py-1 pr-3 text-right font-normal tabular-nums">
-                      {i * BAR_WIDTH + 1}{i === BARS - 1 ? '+' : `–${(i + 1) * BAR_WIDTH}`}
+                    <th scope="row" className="w-28 py-1 pr-3 text-right font-normal tabular-nums">
+                      {i * BAR_WIDTH + 1} {i === BARS - 1 ? 'or more' : `to ${(i + 1) * BAR_WIDTH}`}
                     </th>
                     <td className="py-1">
                       <div className="flex items-center gap-2">
-                        <div className="h-4 rounded-r bg-primary-500" style={{ width: `${(share / highest) * 80}%` }} />
+                        <div className="h-5 bg-link" style={{ width: `${(share / highest) * 80}%` }} />
                         <span className="tabular-nums">{(share * 100).toFixed(share < 0.01 ? 1 : 0)}%</span>
                       </div>
                     </td>

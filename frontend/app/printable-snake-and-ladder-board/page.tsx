@@ -1,12 +1,10 @@
 import React from 'react'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
 import AdSense from '@/app/_components/AdSense'
 import BoardMaker from '@/app/_components/BoardMaker'
 import ContentSections, { type ContentSection } from '@/app/_components/ContentSections'
 import FaqList, { type Faq } from '@/app/_components/FaqList'
 import JsonLd from '@/app/_components/JsonLd'
-import SiteFooter from '@/app/_components/SiteFooter'
+import ReadingPage from '@/app/_components/ReadingPage'
 import { breadcrumbSchema, pageMetadata } from '@/lib/site'
 
 const PATH = '/printable-snake-and-ladder-board'
@@ -74,41 +72,25 @@ const FAQS: Faq[] = [
 
 export default function PrintableBoardPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-secondary-900 font-sans text-secondary-100 print:block print:min-h-0 print:bg-white">
+    <ReadingPage>
       <AdSense />
       <JsonLd data={breadcrumbSchema([{ name: 'Printable Board', path: PATH }])} />
-
-      <header className="flex items-center justify-between gap-3 border-b border-secondary-800 px-4 py-4 sm:px-6 print:hidden">
-        <Link href="/" className="flex items-center gap-2 whitespace-nowrap font-orbitron text-lg font-black tracking-tight text-secondary-200 no-underline hover:text-primary-500">
-          {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed-size logo */}
-          <img src="/icon-48.png" alt="" width={28} height={28} />
-          <span>Snake &amp; Ladder</span>
-        </Link>
-        <Link href="/" className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary-600 px-3 py-2 text-sm font-bold text-white no-underline hover:bg-primary-500">
-          <ArrowLeft size={14} />
-          <span>Play Game</span>
-        </Link>
-      </header>
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 md:px-8 print:max-w-none print:p-0">
-        <div className="print:hidden">
-          <h1 className="m-0 mb-3 text-3xl font-black tracking-tight">Printable Snake and Ladder Board</h1>
-          <p className="m-0 mb-8 max-w-2xl text-base leading-relaxed text-secondary-400">
+      <div className="mx-auto max-w-6xl print:max-w-none">
+        <div className="mb-14 max-w-2xl print:hidden">
+          <h1 className="mb-5 text-4xl font-bold leading-tight sm:text-5xl">Printable Snake and Ladder Board</h1>
+          <p className="text-xl leading-relaxed text-ink-muted">
             Print our board with a paper dice and counters, or make your own. It’s free, and there’s nothing to download first.
           </p>
         </div>
-
         <BoardMaker />
-
-        <div className="mt-14 max-w-3xl space-y-10 print:hidden">
+        <div className="mx-auto mt-24 max-w-2xl space-y-14 print:hidden">
           <ContentSections sections={SECTIONS} />
           <section>
-            <h2 className="mb-4 text-lg font-bold text-secondary-100 sm:text-xl">Common questions</h2>
+            <h2 className="mb-6 text-2xl font-bold">Common questions</h2>
             <FaqList faqs={FAQS} />
           </section>
         </div>
-      </main>
-      <SiteFooter />
-    </div>
+      </div>
+    </ReadingPage>
   )
 }

@@ -1,13 +1,12 @@
 import React from 'react'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { infoPages } from '@/app/info/infoData'
-import { BookOpen, Scale, Terminal, HeartHandshake, ArrowLeft, Home } from 'lucide-react'
 import AdSense from '@/app/_components/AdSense'
 import ContentSections from '@/app/_components/ContentSections'
 import FaqList from '@/app/_components/FaqList'
 import JsonLd from '@/app/_components/JsonLd'
-import SiteFooter from '@/app/_components/SiteFooter'
+import ReadNext from '@/app/_components/ReadNext'
+import ReadingPage from '@/app/_components/ReadingPage'
 import { breadcrumbSchema, faqSchema, pageMetadata } from '@/lib/site'
 
 // Define static slugs to pre-render at build time
@@ -23,29 +22,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return pageMetadata({ path: `/${page.slug}`, title: page.metaTitle, description: page.description })
 }
 
-const CATEGORIES = [
-  {
-    id: 'guides' as const,
-    label: 'Guides & Manuals',
-    icon: BookOpen,
-  },
-  {
-    id: 'legal' as const,
-    label: 'Legal & Policies',
-    icon: Scale,
-  },
-  {
-    id: 'technical' as const,
-    label: 'Technical Info',
-    icon: Terminal,
-  },
-  {
-    id: 'support' as const,
-    label: 'Support & Feedback',
-    icon: HeartHandshake,
-  },
-]
-
 export default async function InfoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const activePage = infoPages[slug]
@@ -60,126 +36,29 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
   )
 
   return (
-    <div className="min-h-screen bg-secondary-900 text-secondary-100 font-sans flex flex-col">
+    <ReadingPage>
       {activePage.category === 'guides' && <AdSense />}
       <JsonLd data={breadcrumbSchema([{ name: activePage.title, path: `/${activePage.slug}` }])} />
       {activePage.faqs && <JsonLd data={faqSchema(activePage.faqs)} />}
 
-      {/* ── Top Header Navigation ── */}
-      <header className="sticky top-0 z-50 bg-secondary-900/90 backdrop-blur-md border-b border-secondary-800 py-4 px-4 sm:px-6 flex items-center justify-between">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-secondary-200 hover:text-primary-500 font-orbitron font-black tracking-tight text-lg transition-colors no-underline"
-        >
-          <img src="/icon-48.png" alt="" width={28} height={28} />
-          <span className="whitespace-nowrap">Snake &amp; Ladder</span>
-        </Link>
-        <div className="flex gap-3">
-          <Link
-            href="/"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-secondary-800 hover:bg-secondary-750 border border-secondary-700 hover:border-secondary-600 text-xs font-bold rounded-lg transition-colors text-secondary-200 no-underline"
-          >
-            <Home size={14} />
-            <span>Home</span>
-          </Link>
-          <Link
-            href="/"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 hover:bg-primary-500 text-xs font-black rounded-lg transition-colors text-white no-underline shadow-sm"
-          >
-            <ArrowLeft size={14} />
-            <span className="whitespace-nowrap">Play Game</span>
-          </Link>
-        </div>
-      </header>
+      <article className="mx-auto max-w-2xl">
+        <header className="mb-14">
+          <h1 className="mb-5 text-4xl font-bold leading-tight sm:text-5xl">{activePage.title}</h1>
+          <p className="text-xl leading-relaxed text-ink-muted">{activePage.description}</p>
+        </header>
 
-      {/* ── Main Layout Wrapper ── */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 py-8 flex flex-col-reverse lg:flex-row gap-8">
-
-        {/* ── Left Sidebar Navigation (Desktop) ── */}
-        <aside className="w-full lg:w-72 shrink-0 flex flex-col gap-6">
-          {CATEGORIES.map((cat) => {
-            const catPages = Object.values(infoPages).filter((p) => p.category === cat.id)
-            const Icon = cat.icon
-
-            return (
-              <div key={cat.id} className="bg-secondary-850/40 border border-secondary-800/60 rounded-xl p-4">
-                <p className="m-0 flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-wider text-secondary-400 mb-3 font-sans pb-1.5 border-b border-secondary-800/40">
-                  <Icon size={13} className="text-primary-500" />
-                  <span>{cat.label}</span>
-                </p>
-                <ul className="space-y-1 p-0 m-0 list-none">
-                  {catPages.map((page) => (
-                    <li key={page.slug}>
-                      <Link
-                        href={`/${page.slug}`}
-                        className={`block px-3 py-2 rounded-lg text-xs font-bold transition-all no-underline ${page.slug === activePage.slug
-                            ? 'bg-primary-950/20 border border-primary-800/40 text-primary-400 font-extrabold'
-                            : 'text-secondary-400 hover:text-secondary-200 hover:bg-secondary-800/30'
-                          }`}
-                      >
-                        {page.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          })}
-        </aside>
-
-        {/* ── Right Content Container ── */}
-        <main className="flex-1 min-w-0">
-          <article className="bg-secondary-850 border border-secondary-800 rounded-2xl p-6 md:p-10 shadow-sm font-inter text-secondary-300">
-            {/* Header */}
-            <header className="mb-8 pb-6 border-b border-secondary-800/60">
-              <span className="text-[0.62rem] font-bold text-primary-500 uppercase tracking-wider bg-primary-950/30 px-2.5 py-1 rounded border border-primary-900/30">
-                {CATEGORIES.find((c) => c.id === activePage.category)?.label}
-              </span>
-              <h1 className="text-3xl font-black font-sans text-secondary-100 tracking-tight mt-3 mb-2">
-                {activePage.title}
-              </h1>
-              <p className="text-sm text-secondary-400 font-medium leading-relaxed">
-                {activePage.description}
-              </p>
-            </header>
-
-            <div className="space-y-8">
-              <ContentSections sections={activePage.sections} />
-
-              {activePage.faqs && (
-                <section>
-                  {activePage.sections.length > 1 && (
-                    <h2 className="mb-4 text-lg sm:text-xl font-bold font-sans text-secondary-100">Common questions</h2>
-                  )}
-                  <FaqList faqs={activePage.faqs} />
-                </section>
-              )}
-            </div>
-          </article>
-
-          {/* ── Contextual Internal Links footer (EEAT verification flow) ── */}
-          {relatedPages.length > 0 && (
-            <div className="mt-8 p-6 bg-secondary-850/30 border border-secondary-800/60 rounded-xl">
-              <p className="m-0 mb-3 text-sm font-bold text-secondary-200 font-sans">
-                Read next
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {relatedPages.slice(0, 3).map((page) => (
-                  <Link
-                    key={page.slug}
-                    href={`/${page.slug}`}
-                    className="p-3 bg-secondary-900/50 hover:bg-secondary-800/40 border border-secondary-800 rounded-lg text-xs font-bold text-primary-400 hover:text-primary-350 no-underline transition-all"
-                  >
-                    {page.title} &rarr;
-                  </Link>
-                ))}
-              </div>
-            </div>
+        <div className="space-y-14">
+          <ContentSections sections={activePage.sections} />
+          {activePage.faqs && (
+            <section>
+              {activePage.sections.length > 1 && <h2 className="mb-6 text-2xl font-bold">Common questions</h2>}
+              <FaqList faqs={activePage.faqs} />
+            </section>
           )}
-        </main>
-      </div>
+        </div>
+      </article>
 
-      <SiteFooter />
-    </div>
+      <ReadNext links={relatedPages.slice(0, 3).map((page) => [`/${page.slug}`, page.title] as const)} />
+    </ReadingPage>
   )
 }

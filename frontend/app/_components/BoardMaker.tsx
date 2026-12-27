@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react'
 import BoardDrawing, { CutOuts } from './BoardDrawing'
+import { buttonClass } from './GamingButton'
 import { ladderMap, snakeMap } from '@/app/data/boardData'
 import { averageRolls, type Jumps } from '@/lib/boardOdds'
 
@@ -39,8 +40,8 @@ function randomBoard(): Jumps {
   }
 }
 
-const BUTTON = 'cursor-pointer rounded-lg border border-secondary-600 bg-secondary-800 px-4 py-2.5 text-sm font-bold text-secondary-100 hover:bg-secondary-700'
-const INPUT = 'block w-24 rounded-lg border border-secondary-700 bg-secondary-900 px-3 py-2.5 text-base text-secondary-100'
+const BUTTON = 'min-h-12 cursor-pointer rounded-lg border border-ink-muted bg-white px-5 text-base font-bold text-ink hover:bg-secondary-50'
+const INPUT = 'mt-2 block min-h-12 w-full rounded-lg border border-ink-muted bg-white px-3 text-base'
 
 export default function BoardMaker() {
   const [jumps, setJumps] = useState<Jumps>(OUR_BOARD)
@@ -64,81 +65,82 @@ export default function BoardMaker() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] print:block">
+    <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-20 print:block">
       <div className="order-2 lg:order-1">
-        <div className="mx-auto max-w-xl overflow-hidden rounded-lg print:max-w-none print:rounded-none">
+        <div className="mx-auto max-w-2xl overflow-hidden print:max-w-none">
           <BoardDrawing jumps={jumps} />
         </div>
         <p className="hidden pt-3 text-center text-xs text-black print:block">
           Roll one dice. Climb ladders, slide down snakes. Land exactly on 100 to win. www.snakeladder.me
         </p>
         {withPieces && (
-          <div className="mx-auto mt-6 max-w-xl overflow-hidden rounded-lg print:mt-0 print:max-w-none print:break-before-page print:rounded-none">
+          <div className="mx-auto mt-10 max-w-2xl overflow-hidden print:mt-0 print:max-w-none print:break-before-page">
             <CutOuts />
           </div>
         )}
       </div>
 
-      <div className="order-1 space-y-6 lg:order-2 print:hidden">
-        <button type="button" onClick={() => window.print()} className="w-full cursor-pointer rounded-xl border-0 bg-primary-600 px-6 py-4 text-base font-bold text-white hover:bg-primary-500">
-          Print this board
-        </button>
-        <label className="flex cursor-pointer items-center gap-3 text-sm text-secondary-300">
-          <input type="checkbox" checked={withPieces} onChange={(e) => setWithPieces(e.target.checked)} className="h-5 w-5 accent-primary-500" />
-          Add a page with a paper dice and counters
-        </label>
+      <div className="order-1 space-y-10 text-base lg:order-2 print:hidden">
+        <div>
+          <button type="button" onClick={() => window.print()} className={`${buttonClass('primary', 'xl')} w-full`}>Print this board</button>
+          <label className="mt-4 flex cursor-pointer items-start gap-3">
+            <input type="checkbox" checked={withPieces} onChange={(e) => setWithPieces(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-link" />
+            Add a page with a paper dice and counters
+          </label>
+        </div>
 
         <div>
-          <p className="m-0 mb-2 text-sm font-bold text-secondary-200">Start from</p>
-          <div className="flex flex-wrap gap-2">
+          <p className="mb-3 font-bold">Start from</p>
+          <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => change(OUR_BOARD)} className={BUTTON}>Our board</button>
             <button type="button" onClick={() => change(randomBoard())} className={BUTTON}>Random</button>
             <button type="button" onClick={() => change({})} className={BUTTON}>Blank</button>
           </div>
         </div>
 
+        <p aria-live="polite" className="leading-relaxed">
+          {average === null ? (
+            'Nobody can finish this board, because snakes block the way. Remove one.'
+          ) : (
+            <>On this board, one player needs <strong>{average.toFixed(0)} rolls on average</strong> to reach 100.</>
+          )}
+        </p>
+
         <form onSubmit={handleAdd}>
-          <p className="m-0 mb-1 text-sm font-bold text-secondary-200">Add a snake or ladder</p>
-          <p className="m-0 mb-3 text-sm text-secondary-400">Going up makes a ladder. Going down makes a snake.</p>
-          <div className="flex items-end gap-2">
-            <label className="text-sm text-secondary-300">From
+          <p className="mb-1 font-bold">Add a snake or ladder</p>
+          <p className="mb-4 text-ink-muted">Going up makes a ladder. Going down makes a snake.</p>
+          <div className="flex items-end gap-3">
+            <label className="flex-1">From
               <input inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} required className={INPUT} />
             </label>
-            <label className="text-sm text-secondary-300">To
+            <label className="flex-1">To
               <input inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} required className={INPUT} />
             </label>
             <button type="submit" className={BUTTON}>Add</button>
           </div>
-          {error && <p role="alert" className="mt-2 mb-0 text-sm text-primary-400">{error}</p>}
+          {error && <p role="alert" className="mb-0 mt-3 text-[#b3261e]">{error}</p>}
         </form>
 
         {list.length > 0 && (
-          <div>
-            <p className="m-0 mb-2 text-sm font-bold text-secondary-200">On the board (tap to remove)</p>
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          <details>
+            <summary className="cursor-pointer font-bold">Remove a snake or ladder ({list.length})</summary>
+            <ul className="mt-3 list-none divide-y divide-line p-0">
               {list.map(({ start, end }) => (
-                <li key={start}>
+                <li key={start} className="flex items-center justify-between gap-4 py-2 tabular-nums">
+                  {end > start ? 'Ladder' : 'Snake'} from {start} to {end}
                   <button
                     type="button"
                     aria-label={`Remove the ${end > start ? 'ladder' : 'snake'} from ${start} to ${end}`}
                     onClick={() => change(Object.fromEntries(Object.entries(jumps).filter(([s]) => Number(s) !== start)))}
-                    className="cursor-pointer rounded-full border border-secondary-700 bg-transparent px-3 py-1.5 text-sm text-secondary-300 tabular-nums hover:border-primary-500"
+                    className="min-h-11 cursor-pointer border-0 bg-transparent px-2 text-base text-link underline"
                   >
-                    {end > start ? '🪜' : '🐍'} {start} → {end}
+                    Remove
                   </button>
                 </li>
               ))}
             </ul>
-          </div>
+          </details>
         )}
-
-        <p aria-live="polite" className="m-0 rounded-lg border border-secondary-700 p-4 text-sm leading-relaxed text-secondary-300">
-          {average === null ? (
-            'Nobody can finish this board, because snakes block the way. Remove one.'
-          ) : (
-            <>On this board, one player needs <strong className="text-secondary-100">{average.toFixed(0)} rolls on average</strong> to reach 100.</>
-          )}
-        </p>
       </div>
     </div>
   )

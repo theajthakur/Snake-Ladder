@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { setAnalyticsAllowed } from '@/lib/analytics'
 
 interface ConsentPreferences {
   adStorage: boolean
@@ -28,13 +29,13 @@ function readSaved(): ConsentPreferences | null {
 /** Tells the Google tags in app/layout.tsx what they may store. Everything is denied until this runs. */
 function applyConsent(prefs: ConsentPreferences) {
   const state = (allowed: boolean) => (allowed ? 'granted' : 'denied')
-  const gtag = window.gtag as ((command: string, action: string, params: object) => void) | undefined
-  gtag?.('consent', 'update', {
+  window.gtag?.('consent', 'update', {
     ad_storage: state(prefs.adStorage),
     ad_user_data: state(prefs.adUserData),
     ad_personalization: state(prefs.adPersonalization),
     analytics_storage: state(prefs.analyticsStorage),
   })
+  setAnalyticsAllowed(prefs.analyticsStorage)
 }
 
 /** Footer link that lets visitors change their mind at any time. */
@@ -47,15 +48,15 @@ export function CookieSettingsButton({ className }: { className?: string }) {
 }
 
 const EQUAL =
-  'flex-1 cursor-pointer rounded-xl border border-secondary-600 bg-secondary-700 px-4 py-3 text-sm font-bold text-secondary-100 hover:bg-secondary-600'
+  'min-h-11 flex-1 cursor-pointer rounded-lg border border-ink bg-white px-5 text-sm font-bold text-ink hover:bg-secondary-50'
 
 function Choice({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary-500" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-link" />
       <span className="text-sm leading-snug">
-        <span className="block font-bold text-secondary-100">{label}</span>
-        <span className="text-secondary-400">{hint}</span>
+        <span className="block font-bold">{label}</span>
+        <span className="text-ink-muted">{hint}</span>
       </span>
     </label>
   )
@@ -98,15 +99,10 @@ export default function ConsentDialog() {
     <div
       role="dialog"
       aria-label="Cookie choices"
-      className="fixed inset-x-3 bottom-3 z-50 flex flex-col gap-4 rounded-2xl border border-secondary-700 bg-secondary-800 p-5 font-sans text-secondary-100 shadow-2xl print:hidden sm:left-auto sm:right-5 sm:bottom-5 sm:w-[26rem]"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white px-5 py-4 text-ink print:hidden sm:px-10 lg:px-16"
     >
-      <p className="m-0 text-sm leading-relaxed text-secondary-300">
-        May we use cookies to count visits and to show ads? The game works either way.{' '}
-        <Link href="/privacy" className="text-primary-400 underline">Privacy policy</Link>
-      </p>
-
       {choosing && (
-        <div className="space-y-4">
+        <div className="mb-5 grid gap-4 border-b border-line pb-5 md:grid-cols-3 md:gap-8">
           <Choice
             label="Analytics"
             hint="Shows us which pages and games people use."
@@ -125,19 +121,25 @@ export default function ConsentDialog() {
             checked={prefs.adPersonalization}
             onChange={(on) => setPrefs({ ...prefs, adPersonalization: on, adStorage: on || prefs.adStorage, adUserData: on || prefs.adUserData })}
           />
-          <button type="button" onClick={() => save(prefs)} className={`${EQUAL} w-full`}>Save my choices</button>
         </div>
       )}
-
-      <div className="flex gap-2">
-        <button type="button" onClick={() => save(REJECT_ALL)} className={EQUAL}>Reject all</button>
-        <button type="button" onClick={() => save(ACCEPT_ALL)} className={EQUAL}>Accept all</button>
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <p className="text-sm leading-relaxed">
+          May we use cookies to count visits and show ads? The game works either way.{' '}
+          <Link href="/privacy" className="text-link underline">Privacy policy</Link>
+        </p>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => (choosing ? save(prefs) : setChoosing(true))}
+            className="min-h-11 w-full cursor-pointer border-0 bg-transparent px-2 text-sm font-bold text-link underline sm:w-auto"
+          >
+            {choosing ? 'Save my choices' : 'Choose'}
+          </button>
+          <button type="button" onClick={() => save(REJECT_ALL)} className={`${EQUAL} whitespace-nowrap`}>Reject all</button>
+          <button type="button" onClick={() => save(ACCEPT_ALL)} className={`${EQUAL} whitespace-nowrap`}>Accept all</button>
+        </div>
       </div>
-      {!choosing && (
-        <button type="button" onClick={() => setChoosing(true)} className="cursor-pointer border-0 bg-transparent p-0 text-sm text-secondary-400 underline hover:text-secondary-200">
-          Choose what to allow
-        </button>
-      )}
     </div>
   )
 }
