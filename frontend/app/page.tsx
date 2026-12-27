@@ -9,7 +9,7 @@ import RichText from '@/app/_components/RichText'
 import SiteFooter from '@/app/_components/SiteFooter'
 import SiteHeader from '@/app/_components/SiteHeader'
 import {
-  HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, ORGANIZATION_ID, SITE_NAME, SITE_URL, WEBSITE_ID, pageMetadata,
+  CREATOR, HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, ORGANIZATION_ID, SITE_NAME, SITE_URL, WEBSITE_ID, pageMetadata,
 } from '@/lib/site'
 
 export const metadata = pageMetadata({ path: '/', title: HOME_TITLE, description: HOME_DESCRIPTION })
@@ -30,6 +30,7 @@ const schema = {
     {
       '@type': 'Organization',
       '@id': ORGANIZATION_ID,
+      founder: CREATOR,
       name: SITE_NAME,
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/icon-512.png`,

@@ -36,6 +36,19 @@ export function pageMetadata({ path, title, description, published, modified }: 
 }
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`
+
+/** The person who makes and publishes the site, for structured data. */
+export const CREATOR = {
+  '@type': 'Person',
+  '@id': `${SITE_URL}/about#vijay-singh`,
+  name: 'Vijay Singh',
+  url: `${SITE_URL}/about`,
+  sameAs: [
+    'https://github.com/theajthakur',
+    'https://www.linkedin.com/in/theajthakur',
+    'https://dev.vijstack.com',
+  ],
+}
 export const WEBSITE_ID = `${SITE_URL}/#website`
 
 /** Breadcrumb trail for structured data. Home is added for you. */

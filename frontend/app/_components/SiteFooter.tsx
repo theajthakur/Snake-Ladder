@@ -32,7 +32,7 @@ const COLUMNS = [
   {
     title: 'About',
     links: [
-      ['/about', 'About us'],
+      ['/about', 'About'],
       ['/contact', 'Contact'],
       ['/compatibility', 'Supported devices'],
       ['/changelog', 'What’s new'],

@@ -231,17 +231,17 @@ export const infoPages: Record<string, InfoPage> = {
   'about': {
     slug: 'about',
     title: 'About Snake & Ladder Online',
-    metaTitle: 'About Us | Snake & Ladder Online',
+    metaTitle: 'About Snake & Ladder Online | Made by Vijay Singh',
     category: 'guides',
     description:
-      'Snake & Ladder Online is a free browser version of the classic board game, made in Bengaluru, India. Open it and play: no login and no download.',
+      'Snake & Ladder Online is a free browser version of the classic board game, made by Vijay Singh. Open it and play: no login and no download.',
     updated: '2026-12-28',
     sections: [
       {
-        heading: 'Why we made it',
+        heading: 'Why I made it',
         paragraphs: [
-          'We wanted to play Snake and Ladder with friends without installing an app or creating an account. So we built a version that opens in a browser and starts in seconds.',
-          'That is still the rule for everything we add: if it gets between you and the first roll, we leave it out.',
+          'I built this game so that people can play Snake and Ladder quickly. It opens in a browser and starts in seconds, with no app to install and no account to create.',
+          'That is still the rule for everything I add: if it gets between you and the first roll, I leave it out.',
         ],
       },
       {
@@ -257,10 +257,10 @@ export const infoPages: Record<string, InfoPage> = {
         listType: 'unordered',
       },
       {
-        heading: 'Who we are',
+        heading: 'Who makes it',
         paragraphs: [
-          'We are a small team in Bengaluru, India. We make the game, write the guides, and answer the emails.',
-          'We calculate the figures in our [odds guide](/blog/ultimate-strategy-guide) from the board you play on. When we repeat a claim from elsewhere, we link to the source or say that it isn’t proven. If you find a mistake, please [tell us](/contact).',
+          'I’m Vijay Singh, a freelance web developer. I make this game and publish its guides. You can see my other work on [my portfolio](https://dev.vijstack.com) and [GitHub](https://github.com/theajthakur), or find me on [LinkedIn](https://www.linkedin.com/in/theajthakur).',
+          'The figures in the [odds guide](/blog/ultimate-strategy-guide) are calculated from the board you play on. When a guide repeats a claim from elsewhere, it links to the source or says that it isn’t proven. If you find a mistake, please [tell me](/contact).',
         ],
       },
     ],
