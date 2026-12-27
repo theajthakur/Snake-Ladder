@@ -1,71 +1,79 @@
-import { BlogPost } from '../blogRegistry'
+import type { BlogPost } from '../blogRegistry'
 
 export const post: BlogPost = {
-  "id": "blog-post-how-dice-math-works",
-  "slug": "how-dice-math-works",
-  "title": "Securing the Dice: How Server-Authoritative Rolls Work in Online Play",
-  "metaTitle": "Secure Dice Rolling & Game Integrity | Blog Hub",
-  "metaDescription": "Learn how client-side cheats are prevented using a server-authoritative architecture and Python's secure random generation modules.",
-  "excerpt": "Ever wonder how online games prevent players from rigging the dice? Discover the secure technology behind our server-authoritative rolling engine.",
-  "coverImage": "/og-image.png",
-  "author": {
-    "name": "Vijay Thakur",
-    "role": "Lead Developer & System Architect",
-    "avatar": "/logo.png"
-  },
-  "publishDate": "2026-03-22",
-  "updatedDate": "2026-07-16",
-  "category": "mechanics",
-  "tags": [
-    "security",
-    "game dev",
-    "fastapi",
-    "randomization"
-  ],
-  "readingTime": "5 min read",
-  "keywords": [
-    "random dice generator",
-    "server authoritative game",
-    "anti cheat multiplayer",
-    "python secrets module"
-  ],
-  "sections": [
+  slug: 'how-dice-math-works',
+  title: 'Are Online Dice Fair? How Rolls Work in Our Snake and Ladder Game',
+  metaTitle: 'Are Online Dice Fair? How Our Snake & Ladder Rolls Work',
+  metaDescription:
+    'Who rolls the dice in an online game, and can a player cheat? See how our server rolls for everyone, what stops tampering, and why streaks are normal.',
+  excerpt:
+    'In an online room our server rolls the dice, not your browser. Here is how that stops cheating, and why three 6s in a row doesn’t mean the game is rigged.',
+  publishDate: '2026-03-22',
+  updatedDate: '2026-12-28',
+  category: 'How it works',
+  readingTime: '4 min read',
+  sections: [
     {
-      "heading": "The Danger of Client-Side Randomness",
-      "paragraphs": [
-        "In many simple web games, dice rolls are generated locally in the player's browser using JavaScript's standard `Math.random()`. While this is fine for offline, single-device play, it creates a massive vulnerability in online multiplayer matches.",
-        "If the browser calculates the roll and sends the landing cell coordinates to other players, any tech-savvy player can intercept the outgoing network request and modify the values. A player could manipulate their browser state to roll a 6 every turn or jump directly to cell 100, ruins the gaming experience for everyone in the room."
-      ]
-    },
-    {
-      "heading": "The Server-Authoritative Solution",
-      "paragraphs": [
-        "To ensure complete game integrity, our online lobbies use a server-authoritative architecture. In this design, the browser acts as a dumb terminal. When you click 'Roll Dice', the client sends a small request frame containing only the room ID and player token.",
-        "The Python backend, running FastAPI, performs all crucial actions in secure memory:",
-        "1. Active Turn Verification: The server checks if the incoming request player ID matches the registered active player for the turn. If a player rolls out of order, the request is immediately discarded.",
-        "2. Dice Generation: The server generates a random integer from 1 to 6 using Python's cryptographically secure random modules, which read from the underlying OS entropy pool.",
-        "3. State Transition: The server calculates the new board coordinates, resolves any snake bites or ladder climbs, checks for win conditions, updates the active turn index, and broadcasts the updated lobby state to all connected players."
-      ]
-    },
-    {
-      "heading": "Python backend CSPRNG implementation",
-      "paragraphs": [
-        "Below is a code snippet representing how the FastAPI server validates active players and computes the secure dice outcomes:"
+      paragraphs: [
+        'When your friend rolls a third 6 in a row, it is fair to ask who is really rolling. This is how the dice work in our game, including the one place where we help you on purpose.',
       ],
-      "codeBlock": {
-        "code": "# Python / FastAPI server-side turn validation and roll logic\nimport secrets\nfrom fastapi import APIRouter, HTTPException\n\nrouter = APIRouter()\n\n@router.post(\"/game/{game_id}/roll\")\ndef roll_dice(game_id: str, player_id: str):\n    game = get_game_state(game_id)\n    if not game:\n        raise HTTPException(status_code=404, detail=\"Lobby not found\")\n        \n    # Validate turn sequence\n    if game.active_player_id != player_id:\n        raise HTTPException(status_code=400, detail=\"It is not your turn!\")\n        \n    # Generate secure dice roll using CSPRNG\n    dice_value = secrets.SystemRandom().randint(1, 6)\n    \n    # Process board movements internally...\n    update_board_state(game, dice_value)\n    return {\"roll\": dice_value, \"new_position\": game.players[player_id].position}",
-        "language": "python"
-      }
-    }
-  ],
-  "faqs": [
-    {
-      "question": "Is SystemRandom different from python's random module?",
-      "answer": "Yes. Python's standard `random` module uses the Mersenne Twister algorithm, which is predictable if a player observes enough rolls. `secrets.SystemRandom` utilizes system-level sources, making the outcomes completely unpredictable."
     },
     {
-      "question": "How is the client updated after a roll?",
-      "answer": "The client establishes a WebSocket connection to the backend. As soon as the server validates a roll, it broadcasts the new state update to all open client sockets in that lobby group, initiating the visual token animations."
-    }
-  ]
-};
+      heading: 'In online rooms, the server rolls',
+      paragraphs: [
+        'If your browser picked the number, anyone who knows a little programming could change it to a 6 every time. So in an [online multiplayer room](/play/online), your browser only asks for a roll. Our server does the rest:',
+      ],
+      listItems: [
+        'It checks that the request really comes from you, using a secret key your browser received when you joined.',
+        'It checks that it is your turn.',
+        'It picks a number from 1 to 6, each with the same chance.',
+        'It moves your token, including any snake or ladder, and saves the result.',
+        'Every player’s screen then asks for the latest state about once a second and shows the same roll.',
+      ],
+      listType: 'ordered',
+      after: ['A changed browser can show its owner something false, but it cannot change the real game or what the other players see.'],
+    },
+    {
+      heading: 'On one device, your browser rolls',
+      paragraphs: [
+        'When you [share one screen or play a bot](/play/offline), no server is involved. Your browser picks the number, and each side of the dice has the same chance. The bot uses the same dice as you.',
+        'There is one exception. If you turn Quick start off, everyone waits for a 6 to enter the board. On a shared device we raise the chance of that first 6 to 1 in 3, because waiting is dull. Once you are on the board, the dice are even again. Online rooms always use 1 in 6.',
+      ],
+    },
+    {
+      heading: 'Why fair dice look unfair',
+      paragraphs: [
+        'People expect random numbers to be evenly mixed. They are not. Real randomness comes in clumps, and a normal game has enough rolls for surprising things to happen.',
+      ],
+      table: {
+        caption: 'How often some “rigged” moments happen with a fair dice.',
+        headers: ['What happens', 'Chance'],
+        rows: [
+          ['Your next two rolls are both 6', '1 in 36'],
+          ['Your next three rolls are all 6', '1 in 216'],
+          ['No 6 in your next 10 rolls', 'About 1 in 6'],
+          ['No 6 in your next 20 rolls', 'About 1 in 38'],
+        ],
+      },
+      after: [
+        'With around 40 rounds in a two-player game, somebody often sees a streak. The dice also have no memory. After ten rolls without a 6, the chance on the next roll is still 1 in 6.',
+        'For what the dice mean for your chances of winning, see [the odds for every snake and ladder](/blog/ultimate-strategy-guide).',
+      ],
+    },
+  ],
+  faqs: [
+    {
+      question: 'Can another player cheat in an online room?',
+      answer: 'They cannot choose their roll, move their token, or roll on your turn. The server decides all three.',
+    },
+    {
+      question: 'Does the bot get better dice?',
+      answer: 'No. The bot rolls the same dice as you, and each number has the same chance.',
+    },
+    {
+      question: 'What happens if a player stops rolling?',
+      answer: 'In an online room, a turn passes to the next player after 60 seconds, or sooner if the player has lost their connection. The game never waits for ever.',
+    },
+  ],
+  related: ['ultimate-strategy-guide', 'rise-of-online-board-gaming'],
+}

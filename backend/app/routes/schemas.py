@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field
-from typing import Dict, Optional
+from pydantic import BaseModel, Field, StringConstraints
+from typing import Annotated, Dict, Literal, Optional
 
 class ErrorResponse(BaseModel):
     detail: str = Field(..., description="Detailed description of the error", examples=["Game not found"])
@@ -17,6 +17,11 @@ class StartGameRequestBody(BaseModel):
         description="Whether the game is public or private",
         examples=[True]
     )
+    quick_start: bool = Field(
+        False,
+        description="Start everyone on cell 1 instead of needing a 6 to enter the board",
+        examples=[True]
+    )
 
 class StartGameResponse(BaseModel):
     message: str = Field(..., description="Success message confirming the game started", examples=["Game started"])
@@ -24,8 +29,9 @@ class StartGameResponse(BaseModel):
     player_size: int = Field(..., description="The player limit of this game session", examples=[2])
 
 class JoinGameRequestBody(BaseModel):
-    game_id: str = Field(..., description="The unique ID of the game to join", examples=["550e8400-e29b-41d4-a716-446655440000"])
-    name: str = Field(..., description="The name of the player", examples=["VijayAlpha"])
+    game_id: str = Field(..., description="The unique ID of the game to join", max_length=64, examples=["a1b2"])
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)] = Field(..., description="The name of the player", examples=["VijayAlpha"])
+    request_id: Optional[str] = Field(None, description="Client-generated ID that makes retrying a join safe", max_length=64)
 
 class PlayerStatusModel(BaseModel):
     player_id: str = Field(..., description="Unique ID of the player", examples=["7a5d3f82-3d84-482a-a92c-63cf3a908a8f"])
@@ -34,18 +40,62 @@ class PlayerStatusModel(BaseModel):
     turn_count: int = Field(..., description="Total number of turns/rolls taken by this player", examples=[0])
     is_winner: bool = Field(..., description="Whether this player has won the game", examples=[False])
     is_activated: bool = Field(..., description="Whether the player has rolled a 6 to activate and start moving", examples=[False])
+    has_left: bool = Field(False, description="Whether the player has left the game", examples=[False])
+    wins: int = Field(0, description="Games this player has won in this room, across rematches", examples=[1])
+    wants_rematch: bool = Field(False, description="Whether the player has asked for a rematch", examples=[False])
+
+class JoinedPlayerModel(PlayerStatusModel):
+    token: str = Field(..., description="Secret that proves this player's identity. Only returned to the player who joined.")
 
 class JoinGameResponse(BaseModel):
     message: str = Field(..., description="Success message confirming player joined", examples=["Game joined"])
-    game: PlayerStatusModel = Field(..., description="The status details of the joined player")
+    game: JoinedPlayerModel = Field(..., description="The status details of the joined player")
 
 class ThrowDiceRequestBody(BaseModel):
     game_id: str = Field(..., description="The ID of the active game session", examples=["550e8400-e29b-41d4-a716-446655440000"])
     player_id: str = Field(..., description="The ID of the player rolling the dice", examples=["7a5d3f82-3d84-482a-a92c-63cf3a908a8f"])
+    player_token: Optional[str] = Field(None, description="The secret token returned when the player joined", max_length=128)
+
+class LeaveGameRequestBody(BaseModel):
+    game_id: str = Field(..., description="The ID of the game to leave", max_length=64)
+    player_token: str = Field(..., description="The secret token returned when the player joined", max_length=128)
+
+class LeaveGameResponse(BaseModel):
+    message: str = Field(..., description="Success message", examples=["Left game"])
+
+class RematchRequestBody(BaseModel):
+    game_id: str = Field(..., description="The ID of the finished game", max_length=64)
+    player_token: str = Field(..., description="The secret token returned when the player joined", max_length=128)
+
+class RematchResponse(BaseModel):
+    message: str = Field(..., description="Success message", examples=["Rematch requested"])
+    started: bool = Field(..., description="Whether the next round has started")
+
+class ReactionRequestBody(BaseModel):
+    game_id: str = Field(..., description="The ID of the game", max_length=64)
+    player_token: str = Field(..., description="The secret token returned when the player joined", max_length=128)
+    # Must match REACTIONS in frontend/lib/reactions.ts
+    reaction: Literal["laugh", "clap", "wow", "cry", "fire"] = Field(..., description="Which reaction to send")
+
+class ReactionResponse(BaseModel):
+    message: str = Field(..., description="Success message", examples=["Reaction sent"])
+
+class ReactionModel(BaseModel):
+    seq: int = Field(..., description="Increases by one with every reaction in the room")
+    player_id: str = Field(..., description="The player who reacted")
+    reaction: str = Field(..., description="Which reaction was sent")
+
+class RollModel(BaseModel):
+    seq: int = Field(..., description="Increases by one with every roll in the game")
+    player_id: str = Field(..., description="The player who rolled")
+    value: int = Field(..., description="The value rolled (1 to 6)")
+    from_position: int = Field(..., description="Position before the roll")
+    to_position: int = Field(..., description="Position after the roll, including any snake or ladder")
 
 class ThrowDiceResult(BaseModel):
     value: int = Field(..., description="The value of the rolled dice (1 to 6)", examples=[6])
     position: int = Field(..., description="The new position of the player after movement/snakes/ladders", examples=[1])
+    seq: int = Field(..., description="Sequence number of this roll within the game", examples=[1])
     turn: str = Field(..., description="The player ID whose turn it is next", examples=["7a5d3f82-3d84-482a-a92c-63cf3a908a8f"])
 
 class ThrowDiceResponse(BaseModel):
@@ -61,6 +111,10 @@ class GameModel(BaseModel):
     winner: Optional[str] = Field(None, description="The player ID of the winner, if game is finished", examples=["7a5d3f82-3d84-482a-a92c-63cf3a908a8f"])
     last_roll_value: int = Field(0, description="The value of the last dice roll")
     last_roll_player: str = Field("", description="The player ID who made the last roll")
+    recent_rolls: list[RollModel] = Field(default_factory=list, description="The latest rolls, oldest first")
+    recent_reactions: list[ReactionModel] = Field(default_factory=list, description="The latest reactions, oldest first")
+    round: int = Field(1, description="Goes up by one with every rematch")
+    quick_start: bool = Field(False, description="Whether everyone starts on cell 1")
 
 class SystemStatusResponse(BaseModel):
     status: str = Field(..., description="System status", examples=["healthy"])
@@ -69,6 +123,7 @@ class SystemStatusResponse(BaseModel):
     completed_games: int = Field(..., description="Completed game sessions", examples=[1])
     total_players: int = Field(..., description="Total registered players", examples=[12])
     memory_usage_mb: float = Field(..., description="Current memory usage in MB", examples=[42.5])
+    totals: Dict[str, int] = Field(default_factory=dict, description="Room and game totals since the server last started")
 
 class IndexResponse(BaseModel):
     message: str = Field(..., description="Welcome message", examples=["Hello World"])
@@ -88,3 +143,4 @@ class OpenRoomInfo(BaseModel):
     players: list[str] = Field(..., description="List of participated player names", examples=[["VijayAlpha"]])
     player_count: int = Field(..., description="Current count of joined players", examples=[1])
     game_size: int = Field(..., description="Maximum room capacity", examples=[2])
+    ready: bool = Field(False, description="Whether one more player starts the game right away")

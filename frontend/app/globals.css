@@ -1,62 +1,90 @@
 @import "tailwindcss";
 
+/* Room for the board and the panel side by side: a large screen, or a phone held sideways */
+@custom-variant wide {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 32rem) { @slot; }
+}
+
+/* Colours come from the logo (navy) and the board (yellow). Coral is for snakes and errors. */
 @theme {
-  --color-primary-100: #fff8f6;
-  --color-primary-200: #feebe6;
-  --color-primary-300: #fdd3cb;
-  --color-primary-400: #faa798;
+  --color-primary-400: #ff9d8a;
   --color-primary-500: #f37861;
-  --color-primary-600: #e1543b;
-  --color-primary-700: #bd3b24;
-  --color-primary-800: #9c301c;
-  --color-primary-900: #812c1b;
+  --color-primary-600: #d9482f;
 
-  --color-secondary-100: #fafaf9;
-  --color-secondary-200: #f5f5f4;
-  --color-secondary-300: #e7e5e4;
-  --color-secondary-400: #d6d3d1;
-  --color-secondary-500: #a8a29e;
-  --color-secondary-600: #78716c;
-  --color-secondary-700: #57534e;
-  --color-secondary-800: #44403c;
-  --color-secondary-900: #292524;
+  --color-board-400: #ffcb45;
+  --color-board-500: #f7b916;
 
-  --color-accent-100: #f4f6f0;
-  --color-accent-200: #e6ebdb;
-  --color-accent-300: #cbd7b8;
-  --color-accent-400: #a8bd8b;
-  --color-accent-500: #829e60;
-  --color-accent-600: #647f44;
-  --color-accent-700: #4d6335;
-  --color-accent-800: #40512c;
-  --color-accent-900: #374427;
-  
-  --font-sans: var(--font-poppins), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-poppins: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --font-orbitron: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-inter: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-secondary-50: #f3f6f9;
+  --color-secondary-100: #ffffff;
+  --color-secondary-200: #e3e9f0;
+  --color-secondary-300: #c8d2de;
+  --color-secondary-400: #a9b7c7;
+  --color-secondary-500: #8c9db0;
+  --color-secondary-600: #51677f;
+  --color-secondary-700: #33475c;
+  --color-secondary-800: #1e3044;
+  --color-secondary-900: #122132;
+  --color-secondary-950: #0c1825;
+
+  --color-accent-400: #7fd69b;
+  --color-accent-500: #46b86b;
+
+  /* Text and links on white pages */
+  --color-ink: #1a2b3d;
+  --color-ink-muted: #4a5d72;
+  --color-link: #1a5da6;
+  --color-line: #d8e0e8;
+}
+
+@theme inline {
+  --font-sans: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
+  --font-game: var(--font-game-face, var(--font-text-face)), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background-color: var(--color-secondary-900);
   color: var(--color-secondary-100);
-  font-family: var(--font-sans);
+  font-family: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
   margin: 0;
-  padding: 0;
 }
 
-html, body, button, a, input, select, textarea, [role="button"] {
+:focus-visible {
+  outline: 3px solid var(--color-board-500);
+  outline-offset: 2px;
+}
+
+.reading-page :focus-visible {
+  outline-color: var(--color-link);
+}
+
+/* The game has its own cursor. CursorManager adds cursor-moving while the mouse moves. */
+.play-shell, .play-shell * {
   cursor: url('/cursor_static.png'), auto;
 }
 
-.cursor-moving,
-.cursor-moving body,
-.cursor-moving button,
-.cursor-moving a,
-.cursor-moving input,
-.cursor-moving select,
-.cursor-moving textarea,
-.cursor-moving [role="button"] {
+.cursor-moving .play-shell, .cursor-moving .play-shell * {
   cursor: url('/cursor.png'), auto;
+}
+
+@keyframes reaction-pop {
+  from { transform: scale(0.5); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  to   { transform: scale(1); }
+}
+
+.reaction-pop {
+  animation: reaction-pop 0.3s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaction-pop { animation: none; }
+}
+
+/* The text under a play page shows with its setup form, and disappears once a game is open */
+.play-guide { display: none; }
+.play-shell:has([data-lobby]) .play-guide { display: block; }
+
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff; }
 }

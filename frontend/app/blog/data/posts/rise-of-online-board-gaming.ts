@@ -1,71 +1,86 @@
-import { BlogPost } from '../blogRegistry'
+import type { BlogPost } from '../blogRegistry'
 
 export const post: BlogPost = {
-  "id": "blog-post-rise-of-online-board-gaming",
-  "slug": "rise-of-online-board-gaming",
-  "title": "The Web Gaming Renaissance: Why Classic Board Games Are Dominating the Web",
-  "metaTitle": "Why Browser Board Games Are Resurgent in 2026 | Blog Hub",
-  "metaDescription": "Discover the factors driving the massive resurgence of classic board games in web formats, focusing on frictionless accessibility and instant play.",
-  "excerpt": "Why are simple, classic board games dominating web traffic in an era of console graphics? Explore the shift towards instant-play, account-free browser lobbies.",
-  "coverImage": "/og-image.png",
-  "author": {
-    "name": "Amit Sharma",
-    "role": "Web Trends Analyst & Contributor",
-    "avatar": "/logo.png"
-  },
-  "publishDate": "2026-06-25",
-  "updatedDate": "2026-07-18",
-  "category": "trends",
-  "tags": [
-    "trends",
-    "web games",
-    "board games",
-    "accessibility"
-  ],
-  "readingTime": "5 min read",
-  "keywords": [
-    "browser board games",
-    "resurgence of web games",
-    "play board games online",
-    "casual multiplayer web games"
-  ],
-  "sections": [
+  slug: 'rise-of-online-board-gaming',
+  title: 'How to Host an Online Board Game Night with Friends and Family',
+  metaTitle: 'Online Board Game Night: How to Play with Friends Anywhere',
+  metaDescription:
+    'Plan an online board game night on a video call. How to pick games everyone can join, set up in two minutes, and run a Snake and Ladder tournament for any group.',
+  excerpt:
+    'Playing with people in other cities is easy when nobody has to install anything. Here is a simple plan, with tournament formats for 2 to 16 people.',
+  publishDate: '2026-06-25',
+  updatedDate: '2026-12-28',
+  category: 'Play together',
+  readingTime: '4 min read',
+  sections: [
     {
-      "heading": "The Resurgence of Frictionless Browser Play",
-      "paragraphs": [
-        "In recent years, the gaming industry has seen a massive push towards massive download packages, heavy hardware specifications, and complex game accounts. While high-fidelity titles continue to thrive, they have left a significant gap in the market: casual, immediate gaming.",
-        "This gap is being filled by a renaissance of browser-based classic games. Traditional board games are leading this shift. Players are increasingly seeking out web portals where they can start a match with friends in seconds. The key differentiator is the complete absence of friction—no app store downloads, zero registration forms, and immediate cross-platform device capability."
-      ]
-    },
-    {
-      "heading": "The Rise of Micro-Gaming Lobbies",
-      "paragraphs": [
-        "Modern web technologies like Next.js, FastAPI, and WebSocket channels have transformed browser games from slow, click-to-refresh templates into dynamic, real-time environments. Players can create a custom matchmaking lobby and send a randomized invite UUID in one click. Joining a room is as simple as copying a code.",
-        "Furthermore, by keeping lobby lifecycles transient and storing preference configurations locally in browser storage, developers can build server-light, high-speed games that scale automatically without the overhead of heavy enterprise databases."
+      paragraphs: [
+        'The hard part of an online game night isn’t the game. It’s the ten minutes in which someone resets a password, someone’s phone is full, and someone’s grandmother can’t find the app. Plan around that and the rest is easy.',
       ],
-      "listItems": [
-        "Account-free access: No need to compromise personal privacy to play a casual match.",
-        "Zero installations: Ideal for students using school laptops or office workers on lunch breaks.",
-        "Instant matching: Multiplayer rooms sync state in milliseconds using server-authoritative web sockets."
+    },
+    {
+      heading: 'Pick games that everyone can join',
+      paragraphs: ['For a group of mixed ages and devices, look for a game that has:'],
+      listItems: [
+        '**No download.** It should open in a browser on any phone or laptop.',
+        '**No account.** A link or a code should be enough to join.',
+        '**Rules you can explain in one sentence.** You can save the complicated games for people who already know them.',
+        '**Short rounds.** People can arrive late, leave early, or sit one out.',
+        '**Luck as well as skill.** Children and beginners need a real chance to win.',
       ],
-      "listType": "unordered"
+      listType: 'unordered',
+      after: ['Snake and Ladder fits all five. So do many simple dice, word and drawing games, and it is worth having two or three ready.'],
     },
     {
-      "heading": "Design Guidelines for Modern Casual Web Games",
-      "paragraphs": [
-        "To succeed in the browser game arena, design must prioritize responsiveness and visual clean lines. Game canvases must scale dynamically using viewport listeners to render consistently on a mobile screen and widescreen TV alike.",
-        "By focusing on accessibility (such as high-contrast indicators for color-blind users and screen reader tags) and preloading audio assets to provide spatial feedback, simple board games deliver premium, immersive experiences that rival native mobile apps."
-      ]
-    }
+      heading: 'Set up in two minutes',
+      paragraphs: [],
+      listItems: [
+        'Start a video or voice call first, so you can help anyone who gets stuck.',
+        'One person opens [the online rooms page](/play/online) and hosts a room for 2, 3 or 4 players.',
+        'Share the invite link in your group chat. Everyone taps it, types a name, and joins.',
+        'The game starts when the room is full. Players can send emoji reactions while they wait for a turn.',
+      ],
+      listType: 'ordered',
+      after: ['Our [guide to playing with friends online](/multiplayer-guide) covers invite codes, private rooms and what to do if someone drops out.'],
+    },
+    {
+      heading: 'Formats for different group sizes',
+      paragraphs: ['A room holds up to four players. For more people, run several rooms at once and bring the winners together.'],
+      table: {
+        caption: 'Ways to organise a Snake and Ladder night.',
+        headers: ['People', 'Format'],
+        rows: [
+          ['2', 'Best of three. The room keeps score across rematches.'],
+          ['3 to 4', 'One room, first to two wins.'],
+          ['5 to 8', 'Two rooms, then a final between the two winners.'],
+          ['9 to 16', 'Three or four rooms, then a final for the winners.'],
+        ],
+      },
+    },
+    {
+      heading: 'Make it more fun',
+      paragraphs: [],
+      listItems: [
+        '**Add small forfeits.** Anyone who hits the snake on 99 tells a joke. More than half of players [meet that snake](/blog/ultimate-strategy-guide), so expect a lot of jokes.',
+        '**Play in pairs.** Two people share a screen and take turns to roll. It works well for children with grandparents.',
+        '**Set an end time.** Forty-five minutes is plenty. Finish while people still want one more game.',
+      ],
+      listType: 'unordered',
+    },
   ],
-  "faqs": [
+  faqs: [
     {
-      "question": "Why do browser games feel much faster than in the past?",
-      "answer": "Modern frameworks pre-render static routing, optimize bundle sizes, and leverage WebSocket pipelines for communication instead of slow HTTP requests, yielding near-zero latency."
+      question: 'How can I play board games online with friends for free?',
+      answer: 'Choose a browser game with private rooms. On our site you [create a room](/play/online), send the link, and play. It is free and needs no account.',
     },
     {
-      "question": "Can I play these browser board games on public Wi-Fi networks?",
-      "answer": "Yes. Our web sockets only require standard port 80/443 communication, which is open on virtually all public networks, schools, and offices."
-    }
-  ]
-};
+      question: 'Can we play on different devices?',
+      answer: 'Yes. One player can be on an Android phone, another on an iPhone and another on a laptop, in the same room.',
+    },
+    {
+      question: 'How many people can play Snake and Ladder online?',
+      answer: 'Two to four in each room. For larger groups, run several rooms and play a final.',
+    },
+  ],
+  related: ['ultimate-strategy-guide', 'history-of-snakes-and-ladders', 'how-dice-math-works'],
+}

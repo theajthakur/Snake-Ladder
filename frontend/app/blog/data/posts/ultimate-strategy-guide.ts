@@ -1,69 +1,124 @@
-import { BlogPost } from '../blogRegistry'
+import type { BlogPost } from '../blogRegistry'
 
+// Every figure here was calculated for the board in app/data/boardData.ts, starting on cell 1.
+// Calculate them again if the snakes or ladders change.
 export const post: BlogPost = {
-  "id": "blog-post-ultimate-strategy-guide",
-  "slug": "ultimate-strategy-guide",
-  "title": "The Math of Snakes and Ladders: Markov Chains & Board Probabilities",
-  "metaTitle": "The Math and Probabilities of Snakes & Ladders | Blog Hub",
-  "metaDescription": "Is there strategy in a game of pure luck? Read a detailed mathematical analysis of turn averages, board land probabilities, and Markov chain matrices.",
-  "excerpt": "Is Snakes and Ladders truly random, or can mathematics predict your winning odds? Take a deep dive into state transition matrices, landing frequencies, and the math of rolling a six.",
-  "coverImage": "/og-image.png",
-  "author": {
-    "name": "Amit Sharma",
-    "role": "Probability Mathematician & Contributor",
-    "avatar": "/logo.png"
-  },
-  "publishDate": "2026-02-12",
-  "updatedDate": "2026-07-15",
-  "category": "strategy",
-  "tags": [
-    "strategy",
-    "mathematics",
-    "probability",
-    "markov chains"
-  ],
-  "readingTime": "6 min read",
-  "keywords": [
-    "snakes and ladders math",
-    "markov chains board games",
-    "dice roll statistics",
-    "win probabilities"
-  ],
-  "sections": [
+  slug: 'ultimate-strategy-guide',
+  title: 'Snakes and Ladders Odds: The Math Behind Every Roll, and Whether Strategy Exists',
+  metaTitle: 'Snakes and Ladders Odds, Math & Strategy: The Real Numbers',
+  metaDescription:
+    'How many rolls does Snakes and Ladders take? Which snake gets you most often? We calculated the exact odds for our 100-square board. Here is what they show.',
+  excerpt:
+    'We calculated every possible path across our board. A game takes 64 rolls on average, and more than half of all players meet the snake on 99.',
+  publishDate: '2026-02-12',
+  updatedDate: '2026-12-28',
+  category: 'Odds & strategy',
+  readingTime: '5 min read',
+  sections: [
     {
-      "heading": "Understanding the State Transition Matrix",
-      "paragraphs": [
-        "In probability theory, Snakes and Ladders is a classic example of an absorbing Markov chain. A Markov chain is a stochastic model describing a sequence of possible events in which the probability of each event depends solely on the state attained in the previous event. In this game, the board cells (0 through 100) represent the 'states'. Cell 0 is the starting state, and Cell 100 is the absorbing state—once you land on 100, the game terminates.",
-        "Since the outcome of your turn depends entirely on your current position and the random roll of a 6-sided dice, the game has no memory of past turns. If you are on Cell 20, the probability of moving to Cell 21, 22, 23, 24, 25, or 26 is exactly 1/6 (16.67%), assuming there are no snakes or ladders on those destination cells."
-      ]
-    },
-    {
-      "heading": "How Snakes and Ladders Warp Transitions",
-      "paragraphs": [
-        "The presence of snakes and ladders introduces non-linear transition vectors. When a landing spot contains a ladder base or a snake head, the probability of staying on that cell is 0%. Instead, the token is instantly shifted to the corresponding target cell.",
-        "If you calculate the transition matrix for a standard 100-cell board, the average number of turns required for a single player to finish is approximately 39 rolls. However, because of the massive setback caused by landing on a snake near the top (such as sliding from cell 99 back to cell 10), the probability distribution has a very long tail. Some matches can stretch into hundreds of rolls if players repeatedly get bitten."
+      paragraphs: [
+        'Snakes and Ladders is pure luck. You never make a choice, so no strategy can improve your chances. But luck follows rules, and those rules tell you how long a game lasts, which snakes to fear, and how much going first matters.',
+        'The figures below are for the board you play on at [Snake & Ladder Online](/), which has 8 snakes and 6 ladders. They assume every player starts on cell 1 and needs an exact roll to finish.',
       ],
-      "codeBlock": {
-        "code": "/* A simple Markov state transition simulator in JS */\nfunction simulateGameRolls() {\n  let position = 0;\n  let rolls = 0;\n  \n  const boardTransitions = {\n    // Ladders\n    4: 14, 9: 31, 21: 42, 28: 84,\n    // Snakes\n    17: 7, 54: 34, 62: 18, 99: 10\n  };\n\n  while (position < 100) {\n    const roll = Math.floor(Math.random() * 6) + 1;\n    rolls++;\n\n    if (position === 0) {\n      if (roll === 6) position = 1;\n      continue;\n    }\n\n    if (position + roll <= 100) {\n      position += roll;\n      if (boardTransitions[position]) {\n        position = boardTransitions[position];\n      }\n    }\n  }\n  return rolls;\n}",
-        "language": "javascript"
-      }
     },
     {
-      "heading": "The Tactical Use of Hover Predictions",
-      "paragraphs": [
-        "Since players cannot influence the dice roll directly, traditional strategy is non-existent in physical play. To bridge this gap, our modern digital version incorporates a 'Hover Prediction Guide'. This visual system outlines the possible board cells you will reach on your next roll of 1 to 6.",
-        "Knowing your immediate landing cells allows you to calculate risk in real-time. For instance, you can evaluate if an opponent has a high probability of landing on the same ladder as you, or anticipate whether your next turn carries a high risk of landing near a critical snake cluster."
-      ]
-    }
+      heading: 'How many rolls does it take to win?',
+      paragraphs: [
+        'One player needs **64 rolls on average** to reach 100. The average is pulled up by a few very long games, so the middle result is lower: half of all players finish within 51 rolls.',
+      ],
+      table: {
+        caption: 'Rolls one player needs to get from cell 1 to cell 100 on our board.',
+        headers: ['Share of players', 'Finished within'],
+        rows: [
+          ['Fastest possible', '6 rolls'],
+          ['1 in 10', '21 rolls'],
+          ['1 in 4', '31 rolls'],
+          ['Half', '51 rolls'],
+          ['3 in 4', '82 rolls'],
+          ['9 in 10', '124 rolls'],
+        ],
+      },
+      after: [
+        'You may have read that the game takes about 39 rolls. That figure is for the Chutes and Ladders board sold in the United States, which has a different layout. Moving a single snake or ladder changes the answer.',
+        'With more players the game ends sooner, because it stops when the first person gets home. A two-player game lasts about 40 rounds, and a four-player game about 28.',
+      ],
+    },
+    {
+      heading: 'Check it yourself',
+      paragraphs: ['Don’t take our word for it. This plays 10,000 games on our board with random dice, right in your browser.'],
+      widget: 'odds-simulator',
+      after: ['Want to see how a different layout changes the answer? The [board maker](/printable-snake-and-ladder-board) calculates the average for any board you design.'],
+    },
+    {
+      heading: 'Which snakes catch the most players?',
+      paragraphs: [
+        'The snake on 99 is the worst on the board. It catches 53% of players at least once, and it sends them back to 41. From there you need another 53 rolls on average, which is nearly a whole new game.',
+      ],
+      table: {
+        caption: 'Chance that a player lands on each snake at least once before winning.',
+        headers: ['Snake', 'Slides to', 'Catches'],
+        rows: [
+          ['99', '41', '53%'],
+          ['89', '53', '45%'],
+          ['95', '77', '41%'],
+          ['40', '3', '41%'],
+          ['54', '31', '40%'],
+          ['27', '5', '39%'],
+          ['66', '45', '38%'],
+          ['43', '18', '37%'],
+        ],
+      },
+      after: [
+        'A typical player slides down about six snakes and climbs about four ladders before winning. Only 11% of players finish without meeting a snake at all.',
+      ],
+    },
+    {
+      heading: 'Which ladders help the most?',
+      paragraphs: [
+        'The ladder from 13 to 46 is the longest, and it carries you up 33 cells. Players climb it in about 49% of games. The ladders you are most likely to use are the ones on 50 (53%), 42 (52%) and 74 (51%), because every slide from the top of the board gives you another chance at them.',
+      ],
+    },
+    {
+      heading: 'Why the last few squares take so long',
+      paragraphs: [
+        'Being close to 100 is not the same as being close to winning. You need an exact roll to land on 100, and the snake on 99 sits right in front of it.',
+        'On 98, for example, a 2 wins, a 1 sends you to the snake, and anything else leaves you where you are. You are just as likely to slide as to win. Counting the players who slide and climb back, a player on 98 still needs about 30 more rolls on average.',
+      ],
+    },
+    {
+      heading: 'Does going first help?',
+      paragraphs: [
+        'Very little. In a two-player game the first player wins 50.5% of the time. With four players, the first wins 25.6% and the last 24.4%. If you want to be completely fair, let the loser start the next game.',
+      ],
+    },
+    {
+      heading: 'So is there any strategy?',
+      paragraphs: [
+        'Not in the standard game. Your position and the dice decide everything, and past rolls have no effect on the next one. Mathematicians call this a Markov chain, and Snakes and Ladders is a favourite classroom example.',
+        'If you want real decisions, change the rules. Any of these adds a choice to every turn:',
+      ],
+      listItems: [
+        '**Roll two dice and pick one.** You can now steer around snakes and towards ladders.',
+        '**Play two tokens each.** Choose which one moves after every roll.',
+        '**Hold one skip.** Each player may ignore one snake per game, so when you use it matters.',
+      ],
+      listType: 'unordered',
+      after: ['You need a real board for those, so [print one](/printable-snake-and-ladder-board). For the standard rules, see [how to play Snake and Ladder](/how-to-play).'],
+    },
   ],
-  "faqs": [
+  faqs: [
     {
-      "question": "What is the average number of dice rolls to win?",
-      "answer": "For a standard player configuration, the mathematical expectation is roughly 39 dice throws, but the variance is extremely high due to the potential of hitting major snakes."
+      question: 'What is the average number of rolls in Snakes and Ladders?',
+      answer: 'It depends on the board. On ours, one player needs 64 rolls on average from cell 1. On the American Chutes and Ladders board it is about 39.',
     },
     {
-      "question": "Does having more players change individual win probabilities?",
-      "answer": "No. Because players do not block or capture each other's tokens, each player's path is independent of the others. More players simply increase the chance that *someone* will finish the game quickly."
-    }
-  ]
-};
+      question: 'What is the fewest rolls you can win in?',
+      answer: 'Six on our board, starting from cell 1. You need the right ladders and an exact finish.',
+    },
+    {
+      question: 'Do more players change my chance of winning?',
+      answer: 'Yes, because you share the win. With two players you win about half the time, and with four about a quarter. Other players never block or move your token.',
+    },
+  ],
+  related: ['how-dice-math-works', 'teaching-kids-math-with-dice', 'history-of-snakes-and-ladders'],
+}

@@ -1,24 +1,41 @@
 import random
+import secrets
 import time
-from app.utils.game import games
+from typing import Optional
+from app.utils.game import Roll, MAX_RECENT_ROLLS, advance_turn, finish_game, games_lock, get_game
 from app.utils.store import SNAKES,LADDERS
 
 
-def throw_dice(game_id, player_id, favour: bool = False):
-    game=games.get(game_id)
+def throw_dice(game_id, player_id, player_token: Optional[str] = None, favour: bool = False):
+    with games_lock:
+        return _throw_dice(game_id, player_id, player_token, favour)
+
+def _throw_dice(game_id, player_id, player_token, favour):
+    game=get_game(game_id)
     if not game:
         raise ValueError("Invalid game_id")
     if game.winner is not None:
         raise ValueError("Game is already completed")
         
-    val=dice(favour)
-    game.last_interaction = time.time()
     player=game.player_statuses.get(player_id)
     if not player:
         raise ValueError("Invalid player_id")
     
+    # player_id is visible to everyone in the room, so the secret token proves who is rolling
+    if not player_token or not secrets.compare_digest(player.token.encode(), player_token.encode()):
+        raise PermissionError("Invalid player token")
+
+    if not game.game_started:
+        raise ValueError("Game has not started yet")
+
     if game.current_turn!=player_id:
         raise ValueError("Invalid turn")
+
+    val=dice(favour)
+    old_position=player.position
+    now=time.time()
+    game.last_interaction = now
+    player.last_seen = now
 
     if val==6 and not player.is_activated:
         player.is_activated = True
@@ -31,22 +48,26 @@ def throw_dice(game_id, player_id, favour: bool = False):
         if(destination<=100):
             player.position = process_movement(destination)
             if(destination==100):
-                player.is_winner=True
-                game.winner=player_id
+                finish_game(game, player_id)
         else:
             pass
     
     game.last_roll_value = val
     game.last_roll_player = player_id
 
-    player_ids = list(game.player_statuses.keys())
-    current_idx = player_ids.index(player_id)
-    next_idx = (current_idx + 1) % len(player_ids)
-    game.current_turn = player_ids[next_idx]
+    seq = game.recent_rolls[-1].seq + 1 if game.recent_rolls else 1
+    game.recent_rolls = [
+        *game.recent_rolls,
+        Roll(seq=seq, player_id=player_id, value=val, from_position=old_position, to_position=player.position),
+    ][-MAX_RECENT_ROLLS:]
+
+    advance_turn(game)
+    next_idx = list(game.player_statuses.keys()).index(game.current_turn)
 
     return {
         "value": val,
         "position": player.position,
+        "seq": seq,
         "turn": str(next_idx + 1)
     }
 

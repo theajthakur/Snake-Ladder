@@ -24,7 +24,13 @@ The system is split into two main components:
 
 * **Game Modes**:
   * **Offline Mode**: Supports 1 to 4 local players using local state management.
+  * **Play Now**: Joins someone waiting in a public room if one more player would start their game. Otherwise it starts a quick match against a labelled bot, using the offline engine. Each bot has its own name, pace and reaction style (`frontend/lib/bots.ts`).
   * **Online Mode**: Supports 2 to 4 players. Lobbies are created on the server and joined using generated room codes.
+* **Quick Start**: Everyone begins on cell 1. Always on for bot matches and optional elsewhere.
+* **Rematch**: Same players, same room, with a running score. Online, the next round starts once everyone still there accepts.
+* **Reactions**: Five fixed emojis, sent to everyone in the room. There is no free text.
+* **Invites**: WhatsApp and copy-link buttons in the waiting room. The link opens a one-tap join screen.
+* **Personal Stats**: Wins and streaks against bots and online players, kept in the browser only.
 * **Responsive Visuals**:
   * Auto-scaling layout container driven by `ResizeObserver` to fit various viewport dimensions.
   * Cell-by-cell token transitions and linear slide animations for snakes and ladders.
@@ -42,11 +48,13 @@ The online multiplayer mode uses a server-authoritative design to ensure fair pl
 
 * **Server-Authoritative State**: All critical game data, including player positions, turn sequences, and validation flags, are stored and updated on the backend server.
 * **Server-Side Roll Generation**: Dice values are generated on the server. The client cannot inject or send roll values.
+* **Player Tokens**: Joining returns a secret token that only that player receives. Rolling or leaving requires it, so knowing another player's ID is not enough to act for them.
+* **Turn Timeouts**: A turn is skipped after 60 seconds, or sooner if the player has left or disconnected.
 * **Input Validation**: The server validates all incoming player actions. Requests made out of turn, or rolls on completed games, are rejected.
 * **Data Isolation**: Clients query state for their specific room using isolated session APIs (`/game-state?game_id=...`). The server health checking route (`/test`) is restricted to returning high-level telemetry and metrics (such as active connection count, completed matches, and memory usage) rather than exposing raw state objects.
 * **Session Lifecycle**:
-  * **Room Expiration**: Every join or roll action updates the room's `last_interaction` timestamp. An asynchronous background task checks the rooms list every 30 seconds and purges any session that has been inactive for more than 5 minutes.
-  * **Completion Lock**: Once a player reaches cell 100, the game is flagged as completed. The server blocks all subsequent actions for that session and stops updating the interaction timestamp, letting the session expire and clean up automatically.
+  * **Room Expiration**: Joins, rolls and status checks from players in the room update its `last_interaction` timestamp. A background task checks the rooms list every 30 seconds and purges any session that has been inactive for more than 5 minutes.
+  * **Completion Lock**: Once a player reaches cell 100, the game is flagged as completed. The server blocks further rolls until a rematch starts and stops updating the interaction timestamp, letting the session expire and clean up automatically.
 
 ---
 
@@ -69,7 +77,7 @@ The online multiplayer mode uses a server-authoritative design to ensure fair pl
 ## Game Rules
 
 1. **Board Layout**: A 10x10 grid from cell 1 to 100.
-2. **Game Entry**: Players begin off-board (position 0). A player must roll a 6 to enter the board at cell 1.
+2. **Game Entry**: Players begin off-board (position 0). A player must roll a 6 to enter the board at cell 1. With Quick Start on, everyone begins on cell 1 instead.
 3. **Snakes & Ladders**:
    * Landing on a Ladder moves the player to a designated higher cell.
    * Landing on a Snake moves the player to a designated lower cell.

@@ -5,42 +5,51 @@
  *
  * Animation phases after dice settles:
  *  1. Marker steps cell-by-cell to raw position (180 ms/cell)
- *  2. If snake/ladder: pause → straight-line CSS slide to resolved position
+ *  2. If snake/ladder: pause → slide to resolved position
  *  3. Commit to gameState + nextTurn
  *
  * VisualState drives all visual overrides:
- *  'idle'     → grid renders from gameState.positions
- *  'stepping' → grid renders player at intermediate pos
- *  'sliding'  → grid hides player (SlidingToken takes over)
+ *  'idle'     → tokens at gameState.positions
+ *  'stepping' → the moving token at an intermediate square
+ *  'sliding'  → the moving token travels along a snake or ladder
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { ContainRect } from '@/app/_utils/boardGeometry'
 import {
   loadGameState,
   saveGameState,
   currentPlayer,
   nextTurn,
   movePlayer,
+  findWinner,
+  finishGame,
+  createRematch,
+  createBotGame,
   type GameState,
 } from '@/app/_store/gameStore'
 import { resolveCell, snakeMap, ladderMap } from '@/app/data/boardData'
 
-import BoardBackground from '@/app/_components/BoardBackground'
-import BoardGrid, { type BoardPrediction } from '@/app/_components/BoardGrid'
+import type { BoardPrediction } from '@/app/_components/board/Board'
+import GameRoom from '@/app/_components/GameRoom'
+import OfflineLobby from '@/app/_components/OfflineLobby'
 import PlayerPanel from '@/app/_components/PlayerPanel'
 import DiceRoller from '@/app/_components/DiceRoller'
-import SlidingToken from '@/app/_components/SlidingToken'
 import PredictionPanel from '@/app/_components/PredictionPanel'
 import { soundManager } from '@/app/_utils/sound'
-import SoundToggleButton from '@/app/_components/SoundToggleButton'
 import GamingButton from '@/app/_components/GamingButton'
-import { Trophy, Home } from 'lucide-react'
+import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
+import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
+import { trackEvent } from '@/lib/analytics'
+import { botReaction, thinkTime, type BotMoment } from '@/lib/bots'
+import { recordResult } from '@/lib/playerStats'
+import { reactionEmoji, type ReactionKey } from '@/lib/reactions'
+import { Trophy } from 'lucide-react'
 
 
 // ── Timing constants ─────────────────────────────────────────────────────────
 const STEP_MS = 180   // delay between each stepped cell
 const SLIDE_PAUSE_MS = 380   // pause at snake-head / ladder-bottom before slide
+const SLIDE_MS = 650   // travel time along a snake or ladder
 const SETTLE_MS = 220   // hold at final cell before committing state
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -49,15 +58,13 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 type VisualState =
   | { type: 'idle' }
   | { type: 'stepping'; playerId: number; pos: number }
-  | { type: 'sliding'; playerId: number; fromCell: number; toCell: number }
+  | { type: 'sliding'; playerId: number; toCell: number }
 
 export default function OfflinePlayPage() {
   const router = useRouter()
-  const containerRef = useRef<HTMLDivElement>(null)
 
-  const [gridRect, setGridRect] = useState<ContainRect | null>(null)
   const [gameState, setGameState] = useState<GameState | null>(null)
-  const [winner, setWinner] = useState<string | null>(null)
+  const [savedGame, setSavedGame] = useState<GameState | null>(null)
   const [busy, setBusy] = useState(false)
   const [visualState, setVisualState] = useState<VisualState>({ type: 'idle' })
   const [diceValue, setDiceValue] = useState<number>(1)
@@ -66,17 +73,25 @@ export default function OfflinePlayPage() {
   // Stable refs so async closures read current values without stale captures
   const gsRef = useRef<GameState | null>(null)
   const busyRef = useRef(false)
-  const slideResolveRef = useRef<(() => void) | null>(null)
 
   useEffect(() => { gsRef.current = gameState }, [gameState])
   useEffect(() => { busyRef.current = busy }, [busy])
 
   // ── Load ──────────────────────────────────────────────────────────────────
-  useEffect(() => {
+  // A layout effect, so players coming from the menu never see the setup form flash by
+  useLayoutEffect(() => {
     const s = loadGameState()
-    if (!s) { router.replace('/'); return }
-    setGameState(s)
-  }, [router])
+    if (!s) return
+    // Opened to set up a new game: offer the saved one instead of jumping into it
+    if (new URLSearchParams(window.location.search).has('setup')) {
+      if (!findWinner(s)) setSavedGame(s)
+    } else setGameState(s)
+  }, [])
+
+  const hasGame = gameState !== null
+  useEffect(() => {
+    if (hasGame) soundManager.preload()
+  }, [hasGame])
 
   // ── Persist ───────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -92,11 +107,31 @@ export default function OfflinePlayPage() {
     }
   }, [diceRolling])
 
-  // ── Slide done callback ───────────────────────────────────────────────────
-  const handleSlideDone = useCallback(() => {
-    slideResolveRef.current?.()
-    slideResolveRef.current = null
+  // ── Reactions (bot games only) ────────────────────────────────────────────
+  const { shown: shownReactions, show: showReaction } = useReactionFeed()
+  const botTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>())
+
+  useEffect(() => {
+    const timers = botTimersRef.current
+    return () => timers.forEach(clearTimeout)
   }, [])
+
+  /** Gives the bot a chance to react, in its own style. */
+  const notifyBot = useCallback((moment: BotMoment) => {
+    const player = gsRef.current?.players.find((p) => p.bot)
+    const reaction = player?.bot && botReaction(player.bot, moment)
+    if (!player || !reaction) return
+    const timer = setTimeout(() => {
+      botTimersRef.current.delete(timer)
+      showReaction({ playerId: player.id, name: player.name, emoji: reactionEmoji(reaction.key) ?? '' })
+    }, reaction.delay)
+    botTimersRef.current.add(timer)
+  }, [showReaction])
+
+  const handleReact = (key: ReactionKey) => {
+    showReaction({ playerId: 0, name: 'You', emoji: reactionEmoji(key) ?? '' })
+    notifyBot('rivalReacted')
+  }
 
   // ── Roll handler ──────────────────────────────────────────────────────────
   const handleRoll = useCallback(async () => {
@@ -171,12 +206,11 @@ export default function OfflinePlayPage() {
         soundManager.play('snake')
       }
 
-      // CSS straight-line slide to resolved cell
-      await new Promise<void>((resolve) => {
-        slideResolveRef.current = resolve
-        // 'sliding' hides token from grid — SlidingToken shows it instead
-        setVisualState({ type: 'sliding', playerId: player.id, fromCell: raw, toCell: resolved })
-      })
+      setVisualState({ type: 'sliding', playerId: player.id, toCell: resolved })
+      await wait(SLIDE_MS)
+      const climbed = resolved > raw
+      if (player.bot) notifyBot(climbed ? 'ownLadder' : 'ownSnake')
+      else notifyBot(climbed ? 'rivalLadder' : 'rivalSnake')
     }
 
     // Brief settle pause then commit
@@ -184,18 +218,66 @@ export default function OfflinePlayPage() {
     setVisualState({ type: 'idle' })
 
     if (resolved === 100) {
-      setWinner(player.name)
       soundManager.play('win')
-      setGameState((s) => s ? movePlayer(s, player.id, 100) : s)
+      const againstComputer = state.players.some((p) => p.bot)
+      if (againstComputer) {
+        recordResult(!player.bot)
+        notifyBot(player.bot ? 'won' : 'lost')
+      }
+      setGameState((s) => s ? finishGame(s, player.id) : s)
+      trackEvent('game_finished', {
+        mode: againstComputer ? 'computer' : 'offline',
+        players: state.players.length,
+        ...(againstComputer && { result: player.bot ? 'lost' as const : 'won' as const }),
+      })
     } else {
       setGameState((s) => s ? nextTurn(movePlayer(s, player.id, resolved)) : s)
     }
 
     setBusy(false)
-  }, [])   // stable: reads state via refs
+  }, [notifyBot])   // stable: reads state via refs
+
+  // Reloading a finished game shows the result again instead of playing on
+  const winner = gameState ? findWinner(gameState) : undefined
+
+  // ── Bot rolls by itself ───────────────────────────────────────────────────
+  useEffect(() => {
+    if (!gameState || busy || findWinner(gameState)) return
+    const { bot } = currentPlayer(gameState)
+    if (!bot) return
+    const id = setTimeout(handleRoll, thinkTime(bot))
+    return () => clearTimeout(id)
+  }, [gameState, busy, handleRoll])
+
+  // ── Another game ──────────────────────────────────────────────────────────
+  const openGame = (game: GameState) => {
+    // Without ?setup, so reloading the page returns to this game
+    window.history.replaceState(null, '', '/play/offline')
+    gsRef.current = game
+    setGameState(game)
+  }
+
+  const startNext = (next: GameState) => {
+    const mode = next.players.some((p) => p.bot) ? 'computer' : 'offline'
+    trackEvent('game_started', { mode, players: next.players.length })
+    // Anything the last opponent was about to send belongs to the finished game
+    botTimersRef.current.forEach(clearTimeout)
+    botTimersRef.current.clear()
+    setDiceValue(1)
+    openGame(next)
+    notifyBot('start')
+  }
+
+  const handleRematch = () => {
+    if (!gameState) return
+    trackEvent('rematch', { mode: hasBot ? 'computer' : 'offline' })
+    startNext(createRematch(gameState))
+  }
+
+  const hasBot = !!gameState?.players.some((p) => p.bot)
 
   // ── Render guards ─────────────────────────────────────────────────────────
-  if (!gameState) return null
+  if (!gameState) return <OfflineLobby onStart={startNext} onContinue={savedGame ? () => openGame(savedGame) : undefined} />
 
   const active = currentPlayer(gameState)
   const isLocked = gameState.positions[active.id] === 0
@@ -232,65 +314,25 @@ export default function OfflinePlayPage() {
   if (visualState.type === 'stepping') {
     displayPositions[visualState.playerId] = visualState.pos
   } else if (visualState.type === 'sliding') {
-    displayPositions[visualState.playerId] = 0   // hide from grid
+    displayPositions[visualState.playerId] = visualState.toCell
   }
 
 
 
   return (
-    <div className="w-screen h-screen overflow-hidden m-0 p-0 bg-secondary-900 flex flex-col lg:flex-row">
-      {/* ── Left/Upper body: Board Container ── */}
-      <div className="h-[60%] lg:h-full lg:flex-1 min-h-0 flex flex-col bg-secondary-950">
-        {/* Board viewport */}
-        <div
-          ref={containerRef}
-          className="flex-1 min-h-0 w-full relative flex items-center justify-center p-4"
-        >
-          {/* Floating Actions Segmented Group */}
-          <div className="flex absolute top-4 left-4 z-50 items-center bg-secondary-900 border border-secondary-700 rounded-xl overflow-hidden shadow-sm select-none">
-            <button
-              onClick={() => router.push('/')}
-              title="Go to Home"
-              className="flex items-center justify-center p-2.5 text-secondary-300 hover:text-secondary-100 hover:bg-secondary-800/60 cursor-pointer transition-colors border-0 border-r border-secondary-800"
-            >
-              <Home size={18} strokeWidth={2.5} />
-            </button>
-            <SoundToggleButton className="flex items-center justify-center p-2.5 text-secondary-300 hover:text-secondary-100 hover:bg-secondary-800/60 cursor-pointer transition-colors border-0" />
-          </div>
-
-          {/* Board image */}
-          <BoardBackground
-            src="/bg.avif"
-            containerRef={containerRef}
-            onRectChange={setGridRect}
-          />
-
-          {/* Grid + stepped tokens */}
-          {gridRect && (
-            <BoardGrid
-              rect={gridRect}
-              positions={displayPositions}
-              players={gameState.players}
-              predictions={predictions}
-            />
-          )}
-
-          {/* Straight-line slide for snake / ladder */}
-          {visualState.type === 'sliding' && gridRect && (
-            <SlidingToken
-              playerId={visualState.playerId as 0 | 1 | 2 | 3}
-              fromCell={visualState.fromCell}
-              toCell={visualState.toCell}
-              rect={gridRect}
-              onDone={handleSlideDone}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* ── Right/Lower side: Sidebar / Panel ── */}
-      <div className="h-[40%] lg:h-full lg:w-80 border-t lg:border-t-0 lg:border-l border-secondary-800 bg-secondary-900 p-3 lg:p-4 select-none shrink-0 overflow-y-auto">
-        <div className="w-full h-full grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-3 lg:gap-4">
+    <GameRoom
+      homeLabel="Home"
+      onHome={() => router.push('/')}
+      board={{
+        positions: displayPositions,
+        players: gameState.players,
+        predictions,
+        moveMs: visualState.type === 'sliding' ? SLIDE_MS : undefined,
+      }}
+      feed={<ReactionFeed shown={shownReactions} />}
+      panel={<>
+        {hasBot && !winner && <ReactionBar onReact={handleReact} className="shrink-0 lg:order-last" />}
+        <div className="w-full flex-1 grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-x-5 gap-y-4 lg:gap-10">
           {/* Player list (Top Right on mobile, Top on desktop) */}
           <div className="col-start-2 row-start-1 lg:order-1 lg:col-start-auto lg:row-start-auto">
             <PlayerPanel players={gameState.players} currentPlayerId={active.id} />
@@ -304,7 +346,7 @@ export default function OfflinePlayPage() {
                 value={diceValue}
                 rolling={diceRolling}
                 onRoll={handleRoll}
-                disabled={busy}
+                disabled={busy || !!active.bot}
               />
             </div>
           )}
@@ -312,29 +354,38 @@ export default function OfflinePlayPage() {
           {/* Predictions (Bottom Right on mobile, Bottom on desktop) */}
           {!winner && (
             <div className="col-start-2 row-start-2 lg:order-3 lg:col-start-auto lg:row-start-auto">
-              <PredictionPanel predictions={predictions} activePlayerId={active.id} />
+              <PredictionPanel predictions={predictions} />
             </div>
           )}
         </div>
-      </div>
-
+      </>}
+    >
       {/* ── Win overlay ── */}
       {winner && (
-        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/90 gap-5 select-none">
-          <Trophy size={64} className="text-[#FFD700] drop-shadow-[0_0_20px_rgba(255,215,0,0.4)] animate-bounce" />
-          <h2 className="m-0 text-3xl font-black text-primary-500 text-center font-orbitron tracking-wider uppercase">
-            {winner} wins!
+        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/95 gap-6 select-none p-6 text-center">
+          <Trophy size={64} className="text-board-500" />
+          <h2 className="text-3xl font-bold text-center font-game">
+            {hasBot && !winner.bot ? 'You win!' : `${winner.name} wins!`}
           </h2>
-          <GamingButton
-            onClick={() => router.push('/')}
-            theme="golden"
-            size="lg"
-            className="mt-2"
-          >
-            New Game
-          </GamingButton>
+          {gameState.players.length > 1 && (
+            <ScoreLine players={gameState.players.map((p) => ({ name: p.name, wins: gameState.wins[p.id] ?? 0 }))} />
+          )}
+          {hasBot && <StatsLine />}
+          <div className="flex flex-col gap-2.5 w-full max-w-xs mt-2">
+            <GamingButton onClick={handleRematch} size="xl" className="w-full">
+              Rematch
+            </GamingButton>
+            {hasBot && (
+              <GamingButton onClick={() => startNext(createBotGame())} theme="secondary" className="w-full">
+                New opponent
+              </GamingButton>
+            )}
+            <GamingButton onClick={() => router.push('/')} theme="secondary" className="w-full">
+              Home
+            </GamingButton>
+          </div>
         </div>
       )}
-    </div>
+    </GameRoom>
   )
 }

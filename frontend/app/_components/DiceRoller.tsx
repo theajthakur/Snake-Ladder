@@ -3,7 +3,7 @@
 /**
  * DiceRoller.tsx
  *
- * Fixed right-side dice panel.
+ * The dice and whose turn it is.
  *
  * Animation strategy (RACE-CONDITION FREE):
  *  - When rolling=true  → CSS-only overlay cycles through all 6 faces (pure keyframes,
@@ -13,11 +13,9 @@
  * The actual die face is always driven by the `value` prop.
  * No internal display-state that can race with React's scheduler.
  */
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
 import { PLAYERS } from '@/app/data/players'
-import PlayerToken from '@/app/_components/PlayerToken'
 import type { GamePlayer } from '@/app/_store/gameStore'
-import { Dices } from 'lucide-react'
 
 // ── Dot positions per face (0-1 fractions of 100×100 viewBox) ───────────────
 const DOTS: Record<number, [number, number][]> = {
@@ -124,12 +122,11 @@ export default function DiceRoller({
   const config     = PLAYERS[currentPlayer.id]
   const isDisabled = rolling || disabled
 
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
-
   // Space-bar listener
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // In an open settings window, Space picks an option
+      if (document.querySelector('dialog[open]')) return
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault()
         if (!rolling && !disabled) onRoll()
@@ -140,45 +137,15 @@ export default function DiceRoller({
   }, [onRoll, rolling, disabled])
 
   return (
-    <div
-      style={{ borderColor: `${config.color}44` }}
-      className="w-full flex flex-col items-center bg-secondary-900 border border-secondary-700 rounded-2xl overflow-hidden shadow-md"
-    >
-
-      {/* ── Current player ── */}
-      <div className="w-full py-2.5 px-3 border-b border-secondary-800 flex items-center gap-2 box-border">
-        <PlayerToken playerId={currentPlayer.id} size={26} />
-        <span
-          style={{ color: config.color }}
-          className="text-xs font-bold truncate flex-1 font-sans"
-        >
-          {currentPlayer.name}
-        </span>
-      </div>
-
-      {/* ── Dice Button ── */}
+    <div className="flex w-full flex-col items-center gap-3 text-center">
+      <p className="max-w-full truncate text-base font-bold" style={{ color: config.color }}>{currentPlayer.name}</p>
       <button
         id="roll-dice-btn"
-        onClick={() => { if (!isDisabled) onRoll() }}
+        type="button"
+        onClick={onRoll}
         disabled={isDisabled}
-        title={isDisabled ? (rolling ? 'Rolling…' : 'Wait turn') : 'Click to roll dice'}
-        className={`group relative my-5 p-0 bg-transparent border-0 rounded-[18%] transition-all duration-200 outline-none ${
-          isDisabled
-            ? 'cursor-not-allowed opacity-75'
-            : 'cursor-pointer hover:scale-105 active:scale-95'
-        }`}
-        style={{
-          boxShadow: !isDisabled
-            ? (hovered || focused)
-              ? `0 0 25px 4px ${config.color}66, inset 0 0 12px ${config.color}22`
-              : `0 0 15px 1px ${config.color}33`
-            : undefined,
-          transform: !isDisabled && (hovered || focused) ? 'scale(1.05)' : undefined,
-        }}
-        onMouseEnter={() => { if (!isDisabled) setHovered(true) }}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => { if (!isDisabled) setFocused(true) }}
-        onBlur={() => setFocused(false)}
+        aria-label="Roll the dice"
+        className="rounded-[18%] border-0 bg-transparent p-0 transition-transform enabled:cursor-pointer enabled:hover:scale-105 enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {rolling ? (
           <RollingOverlay color={config.color} size={100} />
@@ -186,17 +153,10 @@ export default function DiceRoller({
           <Face face={Math.min(6, Math.max(1, value || 1))} color={config.color} size={100} />
         )}
       </button>
-
-      {/* ── Last rolled label ── */}
-      {!rolling && value >= 1 && (
-        <div className="text-[0.6rem] font-bold tracking-wider text-secondary-400 mb-2">
-          Rolled: <span style={{ color: config.color }}>{value}</span>
-        </div>
-      )}
-
-      {/* ── Instruction text ── */}
-      <p className="mb-4 text-center text-[0.6rem] text-secondary-500 font-extrabold tracking-widest font-sans uppercase">
-        {isDisabled ? (rolling ? 'Rolling…' : 'Wait turn') : 'Click dice or press Space'}
+      <p className="text-sm text-secondary-400">
+        {rolling ? 'Rolling...' : disabled ? 'Wait for your turn' : (
+          <>Tap the dice<span className="hidden lg:inline"> or press Space</span></>
+        )}
       </p>
     </div>
   )
