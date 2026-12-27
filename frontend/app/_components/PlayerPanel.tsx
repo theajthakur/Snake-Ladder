@@ -17,7 +17,7 @@ interface PlayerPanelProps {
 }
 
 export default function PlayerPanel({ players, currentPlayerId }: PlayerPanelProps) {
-  const rows = players ?? PLAYERS.map((p) => ({ id: p.id, name: p.name }))
+  const rows: GamePlayer[] = players ?? PLAYERS.map((p) => ({ id: p.id, name: p.name }))
 
   return (
     <div className="w-full bg-secondary-900 border border-secondary-700 rounded-xl overflow-hidden shadow-sm">
@@ -60,6 +60,11 @@ export default function PlayerPanel({ players, currentPlayerId }: PlayerPanelPro
                   >
                     {player.name}
                   </span>
+                  {player.bot && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-secondary-700 text-secondary-200 text-[0.6rem] font-bold align-middle">
+                      Bot
+                    </span>
+                  )}
                 </td>
 
                 {/* "▶" active indicator */}

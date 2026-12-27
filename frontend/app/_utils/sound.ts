@@ -1,23 +1,21 @@
+const SOUND_FILES = {
+  ladder: '/effects/ladder-climb.mp3',
+  firstSix: '/effects/marker-enabled.mp3',
+  step: '/effects/moving-marker.mp3',
+  snake: '/effects/snake-bite.mp3',
+  win: '/effects/winner.mp3',
+  click: '/effects/game-click.mp3',
+  diceRoll: '/effects/rolling-dice.mp3',
+} as const;
+
+type SoundName = keyof typeof SOUND_FILES;
+
 class SoundManager {
-  private sounds: Record<string, HTMLAudioElement> = {};
+  private sounds: Partial<Record<SoundName, HTMLAudioElement>> = {};
   private muted: boolean = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
-      // Preload sound files
-      this.sounds.ladder = new Audio('/effects/ladder-climb.wav');
-      this.sounds.firstSix = new Audio('/effects/marker-enabled.wav');
-      this.sounds.step = new Audio('/effects/moving-marker.wav');
-      this.sounds.snake = new Audio('/effects/snake-bite.wav');
-      this.sounds.win = new Audio('/effects/winner.wav');
-      this.sounds.click = new Audio('/effects/game-click.wav');
-      this.sounds.diceRoll = new Audio('/effects/rolling-dice.mp3');
-
-      // Preload them explicitly
-      Object.values(this.sounds).forEach(audio => {
-        audio.load();
-      });
-
       // Load mute settings from localStorage
       try {
         const storedMute = localStorage.getItem('game_sound_muted');
@@ -30,9 +28,20 @@ class SoundManager {
     }
   }
 
-  public play(soundName: 'ladder' | 'firstSix' | 'step' | 'snake' | 'win' | 'click') {
+  /** Creates the audio element the first time a sound is needed. */
+  private get(soundName: SoundName): HTMLAudioElement | undefined {
+    if (typeof window === 'undefined') return undefined;
+    return (this.sounds[soundName] ??= new Audio(SOUND_FILES[soundName]));
+  }
+
+  /** Downloads every sound ahead of time. Call this on game screens only. */
+  public preload() {
+    (Object.keys(SOUND_FILES) as SoundName[]).forEach((soundName) => this.get(soundName)?.load());
+  }
+
+  public play(soundName: Exclude<SoundName, 'diceRoll'>) {
     if (this.muted && soundName !== 'click') return;
-    const audio = this.sounds[soundName];
+    const audio = this.get(soundName);
     if (audio) {
       try {
         // Reset playhead to allow rapid successive plays (crucial for stepping)
@@ -48,7 +57,7 @@ class SoundManager {
   }
 
   public playDiceRoll() {
-    const audio = this.sounds.diceRoll;
+    const audio = this.get('diceRoll');
     if (audio) {
       try {
         audio.loop = true;

@@ -39,7 +39,7 @@ export const infoPages: Record<string, InfoPage> = {
       {
         heading: 'Core Development Team',
         paragraphs: [
-          'Our core team consists of passionate developers, mathematicians, and designers based in Bengaluru, India. We are dedicated to maintaining the platform as a free, open-source resource for students, teachers, and casual gamers worldwide. We regularly update the engine code to improve WebSocket stability and screen reader accessibility.'
+          'Our core team consists of passionate developers, mathematicians, and designers based in Bengaluru, India. We are dedicated to maintaining the platform as a free resource for students, teachers, and casual gamers worldwide. We regularly update the engine code to improve WebSocket stability and screen reader accessibility.'
         ]
       },
       {
@@ -99,17 +99,17 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'Hosting a Private or Public Room',
         paragraphs: [
           'Playing with friends online is fast and requires no registration. To host a game:',
-          '1. Select "Online Multiplayer" from the main menu.',
+          '1. Select "Play with Friends Online" from the main menu.',
           '2. Enter your nickname. You can also click the reload icon to generate a fun, randomized gaming handle.',
           '3. Select "Create Room" and choose the room size (2, 3, or 4 players).',
-          '4. Choose whether to make the room public (visible in the lobbies list) or private (only joinable via invite code).',
-          '5. Copy the randomized Room Invite Code (UUID) and share it with your friends.'
+          '4. Choose "Friends Only" (joinable with your link or invite code) or "Anyone Can Join" (also shown in the lobbies list and open to players who tap "Play Now").',
+          '5. In the waiting room, tap "WhatsApp" or "Copy link" to invite your friends, or tell them the invite code.'
         ]
       },
       {
         heading: 'Joining an Existing Lobby',
         paragraphs: [
-          'If a friend has sent you an invite code, select "Online Multiplayer", enter your nickname, click "Join Room", paste the invite UUID into the code input, and click join. Alternatively, you can view the "Available Open Lobbies" table to see public games currently looking for players and join them instantly.',
+          'If a friend has sent you an invite link, open it and tap "Join Game". If you have an invite code, select "Play with Friends Online", enter your nickname, click "Join Room", enter the invite code into the code input, and click join. Alternatively, you can view the "Available Open Lobbies" table to see public games currently looking for players and join them instantly.',
           'Once the lobby slots are fully populated, the backend automatically transitions all connected players to the interactive board screen and rolls begin.'
         ]
       },
@@ -117,8 +117,8 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'Lobby Lifecycle & Memory Management',
         paragraphs: [
           'To prevent server bloat and maintain high-performance latency standards, all active lobbies are held in server memory under strict cleanup lifecycles:',
-          '• Expiration Lock: If a room experiences no active dice rolls or player joins for 5 minutes, the server automatically expires the lobby and removes it from memory.',
-          '• Completion Cleanup: As soon as a player reaches cell 100, the game is marked complete. The server blocks further dice actions, allowing the room resources to be reclaimed.'
+          '• Expiration Lock: A room stays open while a player has it open. After 5 minutes with nobody connected, the server closes it and removes it from memory.',
+          '• Completion Cleanup: As soon as a player reaches cell 100, the game is marked complete. A new game starts in the same room if everyone still there asks for a rematch. Otherwise the room is removed after 5 minutes.'
         ]
       },
       {
@@ -141,7 +141,7 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'Matchmaking & Connection Issues',
         paragraphs: [
           'Q: My friends cannot join my multiplayer room. What should I check?',
-          'A: First, verify that your friends have pasted the exact Room Invite Code (a standard 36-character UUID). Second, make sure the room has not expired—inactive lobbies are automatically closed after 5 minutes. If a player disconnects temporarily, they can refresh their page to let the browser automatically restore their session from local storage.',
+          'A: First, verify that your friends have pasted the exact Room Invite Code (4 or 5 letters and numbers). Second, make sure the room has not expired—rooms close after 5 minutes with nobody connected. If a player disconnects temporarily, they can refresh their page to let the browser automatically restore their session from local storage.',
           'Q: Can I play with more than 4 players?',
           'A: To maintain text readability, board layout alignment, and visual scaling on compact mobile screens, both offline and online modes are capped at a maximum of 4 players.'
         ]
@@ -150,7 +150,9 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'Dice Mechanics & Rules Queries',
         paragraphs: [
           'Q: Why can I not move my token when the game starts?',
-          'A: In traditional rules, all player tokens start locked in position 0. You must roll an exact 6 on your turn to release your token onto cell 1. Until you roll a 6, your token will remain locked and your turn passes.',
+          'A: In traditional rules, all player tokens start locked in position 0. You must roll an exact 6 on your turn to release your token onto cell 1. Until you roll a 6, your token will remain locked and your turn passes. To skip this, turn on "Quick start" when you set up a game and everyone begins on cell 1.',
+          'Q: Am I playing against a real person when I tap Play Now?',
+          'A: If someone is waiting in a room that anyone can join, "Play Now" puts you in a game with them. Otherwise it starts a quick game against a bot, which always has a "Bot" label next to its name. To play with people you know, choose "Play with Friends Online" or "Share This Device".',
           'Q: What happens if my dice roll goes past cell 100?',
           'A: You must land on cell 100 with an exact roll. If you are on cell 99 and roll a 2, 3, 4, 5, or 6, your token remains in place and your turn is skipped. You need a roll of exactly 1 to finish.'
         ]
@@ -240,16 +242,15 @@ export const infoPages: Record<string, InfoPage> = {
       {
         heading: 'How to Reach Us',
         paragraphs: [
-          'We value feedback from our community of players! Whether you have found a visual glitch, want to suggest a new custom feature, or have a question about the open-source code repository, we would love to hear from you.',
+          'We value feedback from our community of players! Whether you have found a visual glitch, or want to suggest a new custom feature, we would love to hear from you.',
           'The core team is active in Bengaluru, India. We strive to review and respond to inquiries within 24 to 48 hours. Please choose the appropriate tab in the form below to file a structured report.'
         ]
       },
       {
         heading: 'Alternative Support Channels',
         paragraphs: [
-          'If you prefer to contact us directly or track codebase developments:',
-          '• Support Email: vijaysingh.handler@gmail.com',
-          '• Open Source Repository Issues: https://github.com/theajthakur/Snake-Ladder/issues'
+          'If you prefer to contact us directly:',
+          '• Support Email: vijaysingh.handler@gmail.com'
         ]
       }
     ]

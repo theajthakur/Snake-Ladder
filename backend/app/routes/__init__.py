@@ -1,9 +1,8 @@
 import asyncio
-import time
-from fastapi import APIRouter, HTTPException, status
-from uuid import uuid4
+from typing import Optional
+from fastapi import APIRouter, Header, HTTPException, status
 from .utils import throw_dice
-from app.utils.game import start_game, join_game, games
+from app.utils.game import start_game, join_game, leave_game, request_rematch, send_reaction, check_in, remove_expired_games, list_open_games, is_ready_to_play, games, stats
 from .schemas import (
     StartGameRequestBody,
     StartGameResponse,
@@ -11,6 +10,12 @@ from .schemas import (
     JoinGameResponse,
     ThrowDiceRequestBody,
     ThrowDiceResponse,
+    LeaveGameRequestBody,
+    LeaveGameResponse,
+    RematchRequestBody,
+    RematchResponse,
+    ReactionRequestBody,
+    ReactionResponse,
     SystemStatusResponse,
     IndexResponse,
     ErrorResponse,
@@ -25,17 +30,8 @@ async def cleanup_inactive_games():
     while True:
         try:
             await asyncio.sleep(30) # run check every 30 seconds
-            now = time.time()
-            inactive_ids = []
-            for g_id, game in list(games.items()):
-                # Check if last interaction was more than 5 minutes (300 seconds) ago
-                if now - game.last_interaction > 300:
-                    inactive_ids.append(g_id)
-            
-            for g_id in inactive_ids:
-                if g_id in games:
-                    del games[g_id]
-                    print(f"[CLEANUP] Automatically deleted inactive game session {g_id} (no activity for 5 minutes)")
+            for g_id in remove_expired_games():
+                print(f"[CLEANUP] Automatically deleted inactive game session {g_id} (no activity for 5 minutes)")
         except Exception as e:
             print(f"[CLEANUP ERROR] Failed cleaning inactive games: {e}")
 
@@ -70,7 +66,7 @@ def index():
 )
 def start_game_endpoint(request: StartGameRequestBody):
     try:
-        game = start_game(request.player_size,request.is_public)
+        game = start_game(request.player_size, request.is_public, request.quick_start)
 
         return {
             "message": "Game started",
@@ -104,7 +100,7 @@ def start_game_endpoint(request: StartGameRequestBody):
 )
 def join_game_endpoint(request: JoinGameRequestBody):
     try:
-        game = join_game(request.game_id, request.name)
+        game = join_game(request.game_id, request.name, request.request_id)
         return {
             "message": "Game joined",
             "game": game,
@@ -130,6 +126,10 @@ def join_game_endpoint(request: JoinGameRequestBody):
             "model": ErrorResponse,
             "description": "The specified game ID or player ID does not exist."
         },
+        status.HTTP_403_FORBIDDEN: {
+            "model": ErrorResponse,
+            "description": "The player token is missing or does not match the player."
+        },
         status.HTTP_400_BAD_REQUEST: {
             "model": ErrorResponse,
             "description": "Invalid turn or other dice rolling error."
@@ -142,11 +142,16 @@ def join_game_endpoint(request: JoinGameRequestBody):
 )
 def throw_dice_endpoint(request: ThrowDiceRequestBody):
     try:
-        game = throw_dice(request.game_id, request.player_id)
+        game = throw_dice(request.game_id, request.player_id, request.player_token)
         return {
             "message": "Dice thrown",
             "game": game
         }
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(e)
+        )
     except ValueError as e:
         error_msg = str(e)
         if "invalid game_id" in error_msg.lower() or "invalid player_id" in error_msg.lower():
@@ -158,6 +163,87 @@ def throw_dice_endpoint(request: ThrowDiceRequestBody):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error_msg
         )
+
+
+@api_router.post(
+    "/leave-game",
+    response_model=LeaveGameResponse,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "The requested game ID was not found."
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "model": ErrorResponse,
+            "description": "The player token does not belong to this game."
+        }
+    },
+    summary="Leave a game",
+    description="Frees the slot in a waiting lobby, or drops out of a running game. If one player remains, they win.",
+    tags=["Game Management"]
+)
+def leave_game_endpoint(request: LeaveGameRequestBody):
+    try:
+        leave_game(request.game_id, request.player_token)
+        return {"message": "Left game"}
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+
+@api_router.post(
+    "/rematch",
+    response_model=RematchResponse,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "The requested game ID was not found."
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "model": ErrorResponse,
+            "description": "The player token does not belong to this game."
+        }
+    },
+    summary="Ask for a rematch",
+    description="Marks the player as ready. The next round starts in the same room once everyone still there has asked.",
+    tags=["Gameplay"]
+)
+def rematch_endpoint(request: RematchRequestBody):
+    try:
+        game = request_rematch(request.game_id, request.player_token)
+        return {"message": "Rematch requested", "started": game.winner is None}
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+
+@api_router.post(
+    "/react",
+    response_model=ReactionResponse,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "The requested game ID was not found."
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "model": ErrorResponse,
+            "description": "The player token does not belong to this game."
+        }
+    },
+    summary="Send an emoji reaction",
+    description="Shows one of five fixed reactions to everyone in the room. Reactions sent too quickly are ignored.",
+    tags=["Gameplay"]
+)
+def react_endpoint(request: ReactionRequestBody):
+    try:
+        send_reaction(request.game_id, request.player_token, request.reaction)
+        return {"message": "Reaction sent"}
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @api_router.get(
@@ -182,7 +268,7 @@ def status_app():
     completed_games = 0
     total_players = 0
 
-    for game in games.values():
+    for game in list(games.values()):
         total_players += len(game.player_statuses)
         if game.winner is not None:
             completed_games += 1
@@ -195,7 +281,8 @@ def status_app():
         "active_games": active_games,
         "completed_games": completed_games,
         "total_players": total_players,
-        "memory_usage_mb": mem_mb
+        "memory_usage_mb": mem_mb,
+        "totals": stats
     }
 
 
@@ -212,8 +299,8 @@ def status_app():
     description="Returns the full current state of a specific game session.",
     tags=["Game Management"]
 )
-def game_state_endpoint(game_id: str):
-    game = games.get(game_id)
+def game_state_endpoint(game_id: str, x_player_token: Optional[str] = Header(None)):
+    game = check_in(game_id, x_player_token)
     if not game:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -235,8 +322,8 @@ def game_state_endpoint(game_id: str):
     description="Returns list of players joined, game size, and game ID.",
     tags=["Game Management"]
 )
-def game_detail_endpoint(game_id: str):
-    game = games.get(game_id)
+def game_detail_endpoint(game_id: str, x_player_token: Optional[str] = Header(None)):
+    game = check_in(game_id, x_player_token)
     if not game:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -244,10 +331,10 @@ def game_detail_endpoint(game_id: str):
         )
     
     players_list = []
-    for idx, pid in enumerate(game.player_statuses.keys()):
+    for player in list(game.player_statuses.values()):
         players_list.append({
-            "name": game.player_statuses[pid].name,
-            "id": pid
+            "name": player.name,
+            "id": player.player_id
         })
         
     return {
@@ -265,15 +352,14 @@ def game_detail_endpoint(game_id: str):
 )
 def get_open_rooms():
     open_rooms = []
-    for g_id, game in games.items():
-        joined_count = len(game.player_statuses)
-        if joined_count < game.player_size and game.is_public:
-            player_names = [player.name for player in game.player_statuses.values()]
-            open_rooms.append({
-                "gameId": game.game_id,
-                "game_id": game.game_id,
-                "players": player_names,
-                "player_count": joined_count,
-                "game_size": game.player_size
-            })
+    for game in list_open_games():
+        player_names = [player.name for player in list(game.player_statuses.values())]
+        open_rooms.append({
+            "gameId": game.game_id,
+            "game_id": game.game_id,
+            "players": player_names,
+            "player_count": len(player_names),
+            "game_size": game.player_size,
+            "ready": is_ready_to_play(game)
+        })
     return open_rooms

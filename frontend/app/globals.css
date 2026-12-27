@@ -60,3 +60,18 @@ html, body, button, a, input, select, textarea, [role="button"] {
 .cursor-moving [role="button"] {
   cursor: url('/cursor.png'), auto;
 }
+
+
+@keyframes reaction-pop {
+  from { transform: scale(0.5); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  to   { transform: scale(1); }
+}
+
+.reaction-pop {
+  animation: reaction-pop 0.3s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaction-pop { animation: none; }
+}

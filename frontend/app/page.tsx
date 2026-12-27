@@ -7,18 +7,25 @@ import PlayerToken from '@/app/_components/PlayerToken'
 import GamingButton from '@/app/_components/GamingButton'
 import GamingModeButton from '@/app/_components/GamingModeButton'
 import OfflineSetup from '@/app/_components/OfflineSetup'
-import PeerlistFloatingBadge from '@/app/_components/PeerlistFloatingBadge'
-import { Gamepad2, Globe, AlertTriangle, RotateCw, Dices, Users, Zap, Sparkles, Volume2, Laptop, Star } from 'lucide-react'
+import InviteShare from '@/app/_components/InviteShare'
+import QuickStartToggle from '@/app/_components/QuickStartToggle'
+import PeerlistBadge from '@/app/_components/PeerlistBadge'
+import { Globe, AlertTriangle, RotateCw, Dices, Users, Zap, Sparkles, Volume2, Laptop } from 'lucide-react'
 import { PLAYERS } from '@/app/data/players'
-import { createNewGame, saveGameState, type GamePlayer } from '@/app/_store/gameStore'
+import { createBotGame, createNewGame, saveGameState, type GamePlayer } from '@/app/_store/gameStore'
 import {
   startGame,
   joinGame,
+  joinWaitingPlayer,
+  leaveGame,
+  isGameGone,
   getGameDetail,
   getOpenRooms,
   type GamePlayerInfo,
   type OpenRoomInfo,
 } from '@/lib/game'
+import { savePlayerToken } from '@/lib/playerSession'
+import { trackEvent } from '@/lib/analytics'
 
 const COUNT_OPTIONS = [1, 2, 3, 4] as const
 
@@ -32,28 +39,8 @@ const GAMING_NAMES = [
 export default function LandingPage() {
   const router = useRouter()
 
-  // Wizard state: 0=Welcome, 1=Mode, 2=OfflineConfig, 3=OnlineChoice, 4=CreateRoom, 5=JoinRoom, 6=WaitingRoom
+  // Wizard state: 0=Welcome, 2=OfflineConfig, 3=OnlineChoice, 4=CreateRoom, 5=JoinRoom, 6=WaitingRoom
   const [step, setStep] = useState<number>(0)
-
-  // GitHub Stars State
-  const [githubStars, setGithubStars] = useState<number | null>(null)
-
-  useEffect(() => {
-    const fetchStars = async () => {
-      try {
-        const response = await fetch('https://api.github.com/repos/theajthakur/Snake-Ladder')
-        if (response.ok) {
-          const data = await response.json()
-          if (data && typeof data.stargazers_count === 'number') {
-            setGithubStars(data.stargazers_count)
-          }
-        }
-      } catch (error) {
-        console.error('Failed to fetch GitHub stars:', error)
-      }
-    }
-    fetchStars()
-  }, [])
 
   // FAQ Accordion State for SEO Section
   const [openFaq, setOpenFaq] = useState<number | null>(null)
@@ -63,6 +50,8 @@ export default function LandingPage() {
   
   // Offline State
   const [selectedCount, setSelectedCount] = useState<number>(2)
+  // Shared by local games and online rooms
+  const [quickStart, setQuickStart] = useState(true)
   const [names, setNames] = useState<string[]>(['', '', '', ''])
 
   // Online Config State
@@ -71,7 +60,7 @@ export default function LandingPage() {
     return GAMING_NAMES[randomIdx];
   })
   const [onlineSize, setOnlineSize] = useState<number>(2)
-  const [onlineIsPublic, setOnlineIsPublic] = useState<boolean>(true)
+  const [onlineIsPublic, setOnlineIsPublic] = useState<boolean>(false)
   const [joinRoomId, setJoinRoomId] = useState<string>('')
 
   // Open Lobbies State
@@ -107,6 +96,9 @@ export default function LandingPage() {
       const joinRes = await joinGame(targetGameId, onlineName.trim())
       const pId = joinRes.game.player_id
       const gId = targetGameId
+      const token = joinRes.game.token ?? ''
+      savePlayerToken(gId, pId, token)
+      trackEvent('room_joined', { source: 'open_list' })
 
       localStorage.setItem('gameId', gId)
       localStorage.setItem('curPlayerId', pId)
@@ -114,6 +106,8 @@ export default function LandingPage() {
 
       setWaitingGameId(gId)
       setPlayerId(pId)
+      setPlayerToken(token)
+      setRoomClosed(false)
 
       // Fetch lobby details to get size
       const detail = await getGameDetail(gId)
@@ -134,6 +128,8 @@ export default function LandingPage() {
   const [waitingGameSize, setWaitingGameSize] = useState<number>(2)
   const [waitingGameId, setWaitingGameId] = useState<string>('')
   const [playerId, setPlayerId] = useState<string>('')
+  const [playerToken, setPlayerToken] = useState<string>('')
+  const [roomClosed, setRoomClosed] = useState<boolean>(false)
 
   // Status State
   const [loading, setLoading] = useState<boolean>(false)
@@ -153,8 +149,40 @@ export default function LandingPage() {
         name: names[i].trim() || PLAYERS[i].name,
       }),
     )
-    saveGameState(createNewGame(players))
+    saveGameState(createNewGame(players, quickStart))
+    trackEvent('game_started', { mode: 'offline', players: selectedCount })
     router.push('/play/offline')
+  }
+
+  const handlePlayBot = () => {
+    saveGameState(createBotGame())
+    trackEvent('game_started', { mode: 'computer', players: 2 })
+    router.push('/play/offline')
+  }
+
+  /** A real opponent if one is waiting, otherwise a bot. */
+  const handlePlayNow = async () => {
+    setLoading(true)
+    const match = await joinWaitingPlayer(onlineName.trim() || GAMING_NAMES[0])
+    if (!match) {
+      handlePlayBot()
+      return
+    }
+    const { gameId, player } = match
+    savePlayerToken(gameId, player.player_id, player.token ?? '')
+    trackEvent('room_joined', { source: 'play_now' })
+    router.push(`/play/online?game_id=${gameId}&player_id=${player.player_id}`)
+  }
+
+  const handleLeaveWaiting = (next: 'menu' | 'computer') => {
+    if (!roomClosed) {
+      // Don't make the player wait: if this fails, the room expires by itself
+      if (playerToken) leaveGame(waitingGameId, playerToken).catch(() => {})
+      trackEvent('room_left_waiting', { next })
+    }
+    setWaitingGameId('')
+    if (next === 'computer') handlePlayBot()
+    else setStep(3)
   }
 
   // ── Online API Create Room ──────────────────────────────────────────────────
@@ -166,13 +194,16 @@ export default function LandingPage() {
     setErrorMsg(null)
     setLoading(true)
     try {
-      const roomRes = await startGame(onlineSize, onlineIsPublic)
+      const roomRes = await startGame(onlineSize, onlineIsPublic, quickStart)
       const gId = roomRes.game_id
       const pSize = roomRes.player_size
 
       // Join game after creating
       const joinRes = await joinGame(gId, onlineName.trim())
       const pId = joinRes.game.player_id
+      const token = joinRes.game.token ?? ''
+      savePlayerToken(gId, pId, token)
+      trackEvent('room_created', { players: pSize, visibility: onlineIsPublic ? 'public' : 'private' })
 
       // Store credentials in localStorage
       localStorage.setItem('gameId', gId)
@@ -182,6 +213,8 @@ export default function LandingPage() {
 
       setWaitingGameId(gId)
       setPlayerId(pId)
+      setPlayerToken(token)
+      setRoomClosed(false)
       setWaitingGameSize(pSize)
 
       // Fetch initial lobby details
@@ -209,9 +242,12 @@ export default function LandingPage() {
     setErrorMsg(null)
     setLoading(true)
     try {
-      const joinRes = await joinGame(joinRoomId.trim(), onlineName.trim())
+      const gId = joinRoomId.trim().toLowerCase()
+      const joinRes = await joinGame(gId, onlineName.trim())
       const pId = joinRes.game.player_id
-      const gId = joinRoomId.trim()
+      const token = joinRes.game.token ?? ''
+      savePlayerToken(gId, pId, token)
+      trackEvent('room_joined', { source: 'code' })
 
       localStorage.setItem('gameId', gId)
       localStorage.setItem('curPlayerId', pId)
@@ -219,6 +255,8 @@ export default function LandingPage() {
 
       setWaitingGameId(gId)
       setPlayerId(pId)
+      setPlayerToken(token)
+      setRoomClosed(false)
 
       // Fetch lobby details to get size
       const detail = await getGameDetail(gId)
@@ -236,9 +274,9 @@ export default function LandingPage() {
 
   // ── Polling / Refresh Waiting Room details ──────────────────────────────────
   const refreshLobby = async () => {
-    if (!waitingGameId) return
+    if (!waitingGameId || roomClosed) return
     try {
-      const detail = await getGameDetail(waitingGameId)
+      const detail = await getGameDetail(waitingGameId, playerToken)
       setWaitingPlayers(detail.players)
       setWaitingGameSize(detail.game_size)
 
@@ -247,7 +285,8 @@ export default function LandingPage() {
         router.push(`/play/online?game_id=${waitingGameId}&player_id=${playerId}`)
       }
     } catch (err) {
-      console.error('Failed to sync waiting lobby:', err)
+      if (isGameGone(err)) setRoomClosed(true)
+      else console.error('Failed to sync waiting lobby:', err)
     }
   }
 
@@ -256,7 +295,7 @@ export default function LandingPage() {
     if (step !== 6 || !waitingGameId) return
     const interval = setInterval(refreshLobby, 2500)
     return () => clearInterval(interval)
-  }, [step, waitingGameId, playerId])
+  }, [step, waitingGameId, playerId, playerToken, roomClosed])
 
   return (
     <div className="flex flex-col items-center justify-start min-h-screen w-full bg-secondary-900 py-8 px-4 font-sans text-secondary-100 overflow-x-hidden">
@@ -267,24 +306,6 @@ export default function LandingPage() {
         {/* ── STEP 0: Welcome Screen ── */}
         {step === 0 && (
           <div className="flex-1 flex flex-col justify-between">
-            {/* GitHub Star Button */}
-            <a
-              href="https://github.com/theajthakur/Snake-Ladder"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute top-4 right-4 z-20 flex items-center gap-1.5 px-2.5 py-1.5 bg-secondary-900/80 hover:bg-secondary-900 border border-secondary-700 hover:border-primary-500/50 rounded-xl text-[0.65rem] font-bold text-secondary-200 hover:text-white transition-all duration-200 hover:scale-[1.03] group shadow-lg"
-            >
-              <svg className="w-3 h-3 fill-current text-secondary-400 group-hover:text-white transition-colors" viewBox="0 0 24 24" aria-hidden="true">
-                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.137 20.162 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
-              </svg>
-              <span>Star</span>
-              <span className="w-[1px] h-3 bg-secondary-700" />
-              <Star size={11} className="text-amber-400 fill-amber-400 group-hover:scale-110 transition-transform duration-200" />
-              <span className="font-mono text-secondary-300 group-hover:text-amber-300 transition-colors">
-                {githubStars !== null ? githubStars : '...'}
-              </span>
-            </a>
-
             <div className="text-center mt-6 flex flex-col items-center">
               <img
                 src="/logo.png"
@@ -300,12 +321,34 @@ export default function LandingPage() {
             </div>
             <div className="flex flex-col gap-2.5 mt-8 w-full">
               <GamingButton
-                onClick={() => setStep(1)}
-                size="lg"
+                onClick={handlePlayNow}
+                disabled={loading}
+                size="xl"
                 theme="golden"
                 className="w-full"
               >
-                Get Started
+                {loading ? 'Finding a game...' : 'Play Now'}
+              </GamingButton>
+              <p className="m-0 mb-2 text-center text-xs text-secondary-400">
+                Joins a waiting player, or starts against a bot
+              </p>
+              <GamingButton
+                onClick={() => setStep(3)}
+                disabled={loading}
+                size="lg"
+                theme="primary"
+                className="w-full"
+              >
+                Play with Friends Online
+              </GamingButton>
+              <GamingButton
+                onClick={() => setStep(2)}
+                disabled={loading}
+                size="lg"
+                theme="classic"
+                className="w-full"
+              >
+                Share This Device
               </GamingButton>
               <GamingButton
                 onClick={() => router.push('/blog')}
@@ -319,46 +362,6 @@ export default function LandingPage() {
           </div>
         )}
 
-        {/* ── STEP 1: Mode Selection ── */}
-        {step === 1 && (
-          <div className="flex-1 flex flex-col justify-between">
-            <div className="text-center mt-6 flex flex-col items-center">
-              <Gamepad2 size={40} className="text-primary-500 mb-3" />
-              <h1 className="text-xl font-black tracking-wider text-secondary-100 font-orbitron">
-                Select Game Mode
-              </h1>
-              <p className="text-xs text-secondary-400 mt-1.5">
-                Choose how you want to play
-              </p>
-            </div>
-            
-            <div className="flex flex-col gap-3 my-auto">
-              <GamingModeButton
-                onClick={() => setStep(2)}
-                title="Local Offline"
-                description="Play locally with friends on this screen"
-                theme="classic"
-              />
-              
-              <GamingModeButton
-                onClick={() => setStep(3)}
-                title="Online Multiplayer"
-                description="Connect and host/join server rooms"
-                theme="classic"
-              />
-            </div>
-
-            <GamingButton
-              onClick={() => setStep(0)}
-              theme="classic"
-              size="sm"
-              className="w-full mt-4"
-            >
-              Back
-            </GamingButton>
-          </div>
-        )}
-
         {/* ── STEP 2: Offline Configuration ── */}
         {step === 2 && (
           <OfflineSetup
@@ -368,7 +371,9 @@ export default function LandingPage() {
             setName={setName}
             handleSkipAll={handleSkipAll}
             handleLaunch={handleLaunchOffline}
-            onBack={() => setStep(1)}
+            quickStart={quickStart}
+            setQuickStart={setQuickStart}
+            onBack={() => setStep(0)}
           />
         )}
 
@@ -402,7 +407,7 @@ export default function LandingPage() {
             </div>
 
             <GamingButton
-              onClick={() => setStep(1)}
+              onClick={() => setStep(0)}
               theme="classic"
               size="sm"
               className="w-full mt-4"
@@ -468,7 +473,7 @@ export default function LandingPage() {
               {/* Lobby Visibility */}
               <div className="mb-4">
                 <label className="block mb-1.5 text-[0.6rem] font-bold uppercase text-secondary-500">
-                  Lobby Visibility
+                  Who can join
                 </label>
                 <div className="flex gap-2">
                   <button
@@ -479,7 +484,7 @@ export default function LandingPage() {
                         : 'border-secondary-700 bg-secondary-900/50 text-secondary-400 hover:border-secondary-600'
                     }`}
                   >
-                    Public Room
+                    Anyone Can Join
                   </button>
                   <button
                     onClick={() => setOnlineIsPublic(false)}
@@ -489,10 +494,12 @@ export default function LandingPage() {
                         : 'border-secondary-700 bg-secondary-900/50 text-secondary-400 hover:border-secondary-600'
                     }`}
                   >
-                    Private Room
+                    Friends Only
                   </button>
                 </div>
               </div>
+
+              <QuickStartToggle checked={quickStart} onChange={setQuickStart} />
             </div>
 
             <div className="flex gap-2.5 mt-4">
@@ -558,7 +565,7 @@ export default function LandingPage() {
                   type="text"
                   value={joinRoomId}
                   onChange={(e) => setJoinRoomId(e.target.value)}
-                  placeholder="Enter Session UUID"
+                  placeholder="Enter invite code"
                   className="w-full bg-secondary-900 border border-secondary-700 focus:border-secondary-600 rounded-xl px-3 py-2.5 text-xs font-mono outline-none text-white"
                 />
               </div>
@@ -580,7 +587,14 @@ export default function LandingPage() {
 
                 {openRooms.length === 0 ? (
                   <div className="text-[0.62rem] text-secondary-500 italic py-4 bg-secondary-900/40 rounded-xl text-center border border-secondary-700/30">
-                    No open lobbies found. Host one to start!
+                    No open lobbies found. Host one, or{' '}
+                    <button
+                      onClick={handlePlayBot}
+                      className="p-0 bg-transparent border-0 text-primary-400 hover:text-primary-300 underline cursor-pointer"
+                    >
+                      play a bot
+                    </button>
+                    .
                   </div>
                 ) : (
                   <div className="border border-secondary-700/50 rounded-xl overflow-hidden bg-secondary-900/30 max-h-48 overflow-y-auto">
@@ -596,7 +610,7 @@ export default function LandingPage() {
                         {openRooms.map((room) => (
                           <tr key={room.game_id} className="hover:bg-secondary-850/40 transition-colors">
                             <td className="py-2.5 px-3 font-mono font-bold text-primary-400 max-w-[120px] truncate" title={room.game_id}>
-                              {room.game_id.slice(0, 8)}...
+                              {room.game_id}
                             </td>
                             <td className="py-2.5 px-2 text-center text-secondary-300 font-semibold">
                               {room.player_count} / {room.game_size}
@@ -659,10 +673,16 @@ export default function LandingPage() {
                 <span className="text-[0.55rem] font-bold text-secondary-500 uppercase tracking-wider block mb-1">
                   Invite Code
                 </span>
-                <span className="text-xs font-mono font-bold text-primary-400 break-all select-all">
+                <span className="text-2xl font-mono font-bold text-primary-400 break-all select-all">
                   {waitingGameId}
                 </span>
               </div>
+
+              {!roomClosed && (
+                <div className="mb-5">
+                  <InviteShare gameId={waitingGameId} />
+                </div>
+              )}
 
               {/* Skeletons Slot Layout */}
               <div className="flex flex-col gap-2.5">
@@ -703,9 +723,25 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="flex gap-2.5 mt-6">
+            {roomClosed && (
+              <div className="mt-4 p-2.5 text-[0.7rem] bg-primary-950/20 border border-primary-800/40 text-primary-400 rounded-lg font-bold flex items-center gap-1.5">
+                <AlertTriangle size={11} className="shrink-0" />
+                <span>This room has closed. Go back and create a new one.</span>
+              </div>
+            )}
+
+            <GamingButton
+              onClick={() => handleLeaveWaiting('computer')}
+              theme="classic"
+              size="sm"
+              className="w-full mt-6"
+            >
+              Nobody joining? Play a Bot
+            </GamingButton>
+
+            <div className="flex gap-2.5 mt-2.5">
               <GamingButton
-                onClick={() => setStep(3)}
+                onClick={() => handleLeaveWaiting('menu')}
                 theme="classic"
                 size="lg"
                 className="flex-1"
@@ -714,6 +750,7 @@ export default function LandingPage() {
               </GamingButton>
               <GamingButton
                 onClick={refreshLobby}
+                disabled={roomClosed}
                 theme="primary"
                 size="lg"
                 className="flex-1 gap-2"
@@ -776,7 +813,7 @@ export default function LandingPage() {
               <span>Play With Friends</span>
             </h4>
             <p className="text-xs text-secondary-400 leading-relaxed">
-              Host online rooms for up to 4 players and send instant invite codes for fast matching across devices.
+              Host online rooms for up to 4 players and invite friends with a link or code across devices.
             </p>
           </div>
           <div className="p-4 bg-secondary-900/60 border border-secondary-800 rounded-xl hover:border-secondary-750 transition-colors">
@@ -871,7 +908,7 @@ export default function LandingPage() {
             },
             {
               q: "How do I play with friends in online multiplayer rooms?",
-              a: "Simply select 'Online Multiplayer' mode, enter your preferred nickname, and select 'Create Room'. You will receive a unique lobby invite code. Share this code with your friends so they can input it in the 'Join Room' screen to connect to your lobby instantly."
+              a: "Select 'Play with Friends Online', then 'Create Room', and enter a nickname. In the waiting room, tap 'WhatsApp' or 'Copy link' to invite friends. They open the link and tap 'Join Game'. They can also type your invite code on the 'Join Room' screen."
             },
             {
               q: "What are hover predictions?",
@@ -937,47 +974,8 @@ export default function LandingPage() {
           </div>
         </div>
         
-        {/* ── Community Badges Section (Peerlist & GitHub Star) ── */}
-        <div className="my-8 py-5 px-6 bg-secondary-850/60 border border-secondary-800/80 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left shadow-sm">
-          <div>
-            <h4 className="text-xs font-bold text-secondary-100 uppercase tracking-wider font-sans mb-1">
-              Support Our Open-Source Project
-            </h4>
-            <p className="text-[0.7rem] text-secondary-400 font-medium">
-              Upvote us on Peerlist or star our repository on GitHub!
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
-            <a
-              href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center hover:scale-[1.02] transition-transform"
-            >
-              <img
-                src="https://peerlist.io/api/v1/projects/embed/PRJHBARQADJDB8BK73O7ERP8D7KMQR?showUpvote=true&theme=light"
-                alt="Snake & Ladder - Online Multiplayer Game"
-                style={{ width: 'auto', height: '48px' }}
-                className="rounded-xl shadow-sm"
-              />
-            </a>
-            <a
-              href="https://github.com/theajthakur/Snake-Ladder"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 px-4 py-2.5 bg-secondary-900 hover:bg-secondary-800 border border-secondary-700 hover:border-primary-500/50 rounded-xl text-xs font-bold text-secondary-200 hover:text-white transition-all duration-200 hover:scale-[1.02] group shadow-sm h-[48px]"
-            >
-              <svg className="w-4 h-4 fill-current text-secondary-300 group-hover:text-white transition-colors" viewBox="0 0 24 24" aria-hidden="true">
-                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.137 20.162 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
-              </svg>
-              <span>Star on GitHub</span>
-              <span className="w-[1px] h-3.5 bg-secondary-700" />
-              <Star size={13} className="text-amber-400 fill-amber-400 group-hover:scale-110 transition-transform duration-200" />
-              <span className="font-mono text-secondary-300 group-hover:text-amber-300 transition-colors">
-                {githubStars !== null ? githubStars : '...'}
-              </span>
-            </a>
-          </div>
+        <div className="my-8">
+          <PeerlistBadge />
         </div>
 
         {/* Under-Footer */}
@@ -994,9 +992,6 @@ export default function LandingPage() {
       </footer>
 
     </section>
-
-    {/* Floating Peerlist Upvote Widget (Desktop: Bottom-Right, Mobile: Bottom-Center Full Width with Close button) */}
-    <PeerlistFloatingBadge />
   </div>
 )
 }

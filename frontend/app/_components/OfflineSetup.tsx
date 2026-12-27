@@ -3,6 +3,7 @@
 import React from 'react'
 import PlayerToken from './PlayerToken'
 import GamingButton from './GamingButton'
+import QuickStartToggle from './QuickStartToggle'
 import { PLAYERS } from '@/app/data/players'
 
 const COUNT_OPTIONS = [1, 2, 3, 4] as const
@@ -12,6 +13,8 @@ interface OfflineSetupProps {
   setSelectedCount: (n: number) => void
   names: string[]
   setName: (idx: number, val: string) => void
+  quickStart: boolean
+  setQuickStart: (quickStart: boolean) => void
   handleSkipAll: () => void
   handleLaunch: () => void
   onBack: () => void
@@ -22,6 +25,8 @@ export default function OfflineSetup({
   setSelectedCount,
   names,
   setName,
+  quickStart,
+  setQuickStart,
   handleSkipAll,
   handleLaunch,
   onBack,
@@ -115,6 +120,8 @@ export default function OfflineSetup({
             })}
           </div>
         </div>
+
+        <QuickStartToggle checked={quickStart} onChange={setQuickStart} />
       </div>
 
       {/* Action Buttons */}
