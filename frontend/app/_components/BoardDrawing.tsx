@@ -1,50 +1,10 @@
 import React from 'react'
 import type { Jumps } from '@/lib/boardOdds'
+import { SQUARE, squareCentre } from '@/lib/boardLayout'
+import Ladder from './board/Ladder'
+import Snake from './board/Snake'
 
-const SIZE = 100 // one square, in SVG units
 const SNAKE_COLORS = ['#2f7d4f', '#8a4fa3', '#c2533c', '#2b6f9e']
-
-/** Middle of a square. Rows run left to right, then right to left, from the bottom. */
-function centre(cell: number): [number, number] {
-  const row = Math.floor((cell - 1) / 10)
-  const step = (cell - 1) % 10
-  const col = row % 2 === 0 ? step : 9 - step
-  return [(col + 0.5) * SIZE, (9 - row + 0.5) * SIZE]
-}
-
-function Ladder({ from, to }: { from: number; to: number }) {
-  const [x1, y1] = centre(from)
-  const [x2, y2] = centre(to)
-  const length = Math.hypot(x2 - x1, y2 - y1)
-  const rungs = Math.max(2, Math.round(length / 45))
-  return (
-    <g transform={`translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`} stroke="#8a5a1c" strokeLinecap="round">
-      {[-14, 14].map((y) => <line key={y} x1={0} y1={y} x2={length} y2={y} strokeWidth={8} />)}
-      {Array.from({ length: rungs }, (_, i) => {
-        const x = ((i + 0.5) / rungs) * length
-        return <line key={i} x1={x} y1={-14} x2={x} y2={14} strokeWidth={6} />
-      })}
-    </g>
-  )
-}
-
-function Snake({ from, to, color }: { from: number; to: number; color: string }) {
-  const [x1, y1] = centre(from)
-  const [x2, y2] = centre(to)
-  const length = Math.hypot(x2 - x1, y2 - y1)
-  const waves = Math.max(2, Math.round(length / 130))
-  const part = length / waves
-  const body = Array.from({ length: waves }, (_, i) => `q ${part / 2} ${i % 2 ? -44 : 44} ${part} 0`).join(' ')
-  return (
-    <g transform={`translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`}>
-      <path d={`M 0 0 ${body}`} fill="none" stroke={color} strokeWidth={15} strokeLinecap="round" />
-      <path d="M -20 0 l -14 0 m 0 0 l -8 -6 m 8 6 l -8 6" fill="none" stroke="#b3261e" strokeWidth={3} />
-      <ellipse cx={-4} cy={0} rx={20} ry={15} fill={color} />
-      <circle cx={-9} cy={-6} r={4} fill="#fff" /><circle cx={-9} cy={6} r={4} fill="#fff" />
-      <circle cx={-10} cy={-6} r={2} fill="#111" /><circle cx={-10} cy={6} r={2} fill="#111" />
-    </g>
-  )
-}
 
 /** A Snake and Ladder board drawn for paper, for any set of snakes and ladders. */
 export default function BoardDrawing({ jumps }: { jumps: Jumps }) {
@@ -61,11 +21,11 @@ export default function BoardDrawing({ jumps }: { jumps: Jumps }) {
     >
       {Array.from({ length: 100 }, (_, i) => {
         const cell = i + 1
-        const [x, y] = centre(cell)
-        const even = (Math.floor(x / SIZE) + Math.floor(y / SIZE)) % 2 === 0
+        const { x, y } = squareCentre(cell)
+        const even = (Math.floor(x / SQUARE) + Math.floor(y / SQUARE)) % 2 === 0
         return (
           <g key={cell}>
-            <rect x={x - 50} y={y - 50} width={SIZE} height={SIZE} fill={cell === 100 ? '#ffd54a' : even ? '#fff4d6' : '#ffffff'} stroke="#444" strokeWidth={2} />
+            <rect x={x - 50} y={y - 50} width={SQUARE} height={SQUARE} fill={cell === 100 ? '#ffd54a' : even ? '#fff4d6' : '#ffffff'} stroke="#444" strokeWidth={2} />
             {cell === 1 && <text x={x} y={y + 38} fontSize={20} textAnchor="middle" fontFamily="Arial, sans-serif" fill="#222">Start</text>}
             {cell === 100 && <text x={x} y={y + 38} fontSize={20} textAnchor="middle" fontFamily="Arial, sans-serif" fill="#222">Finish</text>}
           </g>
@@ -73,12 +33,12 @@ export default function BoardDrawing({ jumps }: { jumps: Jumps }) {
       })}
       <g opacity={0.92}>
         {ladders.map(([from, to]) => <Ladder key={from} from={from} to={to} />)}
-        {snakes.map(([from, to], i) => <Snake key={from} from={from} to={to} color={SNAKE_COLORS[i % SNAKE_COLORS.length]} />)}
+        {snakes.map(([from, to], i) => <Snake key={from} head={from} tail={to} color={SNAKE_COLORS[i % SNAKE_COLORS.length]} />)}
       </g>
       {/* Numbers go on top, with a white edge, so a snake never hides one */}
       <g fontSize={24} fontWeight={700} fontFamily="Arial, sans-serif" fill="#222" stroke="#fff" strokeWidth={5} paintOrder="stroke">
         {Array.from({ length: 100 }, (_, i) => {
-          const [x, y] = centre(i + 1)
+          const { x, y } = squareCentre(i + 1)
           return <text key={i} x={x - 42} y={y - 22}>{i + 1}</text>
         })}
       </g>

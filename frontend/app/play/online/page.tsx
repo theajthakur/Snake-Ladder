@@ -7,7 +7,6 @@
  */
 import React, { useCallback, useEffect, useRef, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import type { ContainRect } from '@/app/_utils/boardGeometry'
 import { snakeMap, ladderMap } from '@/app/data/boardData'
 import { createBotGame, saveGameState } from '@/app/_store/gameStore'
 import {
@@ -27,14 +26,12 @@ import { trackEvent } from '@/lib/analytics'
 import { recordResult } from '@/lib/playerStats'
 import { reactionEmoji, type ReactionKey } from '@/lib/reactions'
 
-import BoardBackground from '@/app/_components/BoardBackground'
-import BoardGrid, { type BoardPrediction } from '@/app/_components/BoardGrid'
+import type { BoardPrediction } from '@/app/_components/board/Board'
+import GameRoom from '@/app/_components/GameRoom'
 import PlayerPanel from '@/app/_components/PlayerPanel'
 import DiceRoller from '@/app/_components/DiceRoller'
-import SlidingToken from '@/app/_components/SlidingToken'
 import PredictionPanel from '@/app/_components/PredictionPanel'
 import { soundManager } from '@/app/_utils/sound'
-import SoundToggleButton from '@/app/_components/SoundToggleButton'
 import GamingButton from '@/app/_components/GamingButton'
 import InviteShare from '@/app/_components/InviteShare'
 import LobbyShell from '@/app/_components/LobbyShell'
@@ -43,11 +40,12 @@ import PlayerToken from '@/app/_components/PlayerToken'
 import { ErrorNote, FIELD, LABEL } from '@/app/_components/FormControls'
 import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
 import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
-import { AlertTriangle, Trophy, Home } from 'lucide-react'
+import { AlertTriangle, Trophy } from 'lucide-react'
 
 
 const STEP_MS = 180
 const SLIDE_PAUSE_MS = 380
+const SLIDE_MS = 650   // travel time along a snake or ladder
 const SETTLE_MS = 220
 // Further behind than this (say, a sleeping tab) and we jump straight to the current board
 const MAX_REPLAYED_ROLLS = 4
@@ -58,7 +56,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 type VisualState =
   | { type: 'idle' }
   | { type: 'stepping'; playerId: string; pos: number }
-  | { type: 'sliding'; playerId: string; fromCell: number; toCell: number }
+  | { type: 'sliding'; playerId: string; toCell: number }
 
 function withPosition(state: GameState, playerId: string, position: number): GameState {
   const player = state.player_statuses[playerId]
@@ -96,7 +94,6 @@ function OnlinePlayContent() {
   const [token, setToken] = useState('')
   const [expired, setExpired] = useState(false)
 
-  const [gridRect, setGridRect] = useState<ContainRect | null>(null)
   const [gameState, setGameState] = useState<GameState | null>(null)
   const [winner, setWinner] = useState<string | null>(null)
   const [rematchAsked, setRematchAsked] = useState(false)
@@ -112,9 +109,7 @@ function OnlinePlayContent() {
   const [diceValue, setDiceValue] = useState<number>(1)
   const [diceRolling, setDiceRolling] = useState(false)
 
-  const containerRef = useRef<HTMLDivElement>(null)
   const busyRef = useRef(false)
-  const slideResolveRef = useRef<(() => void) | null>(null)
   const lastRollSeqRef = useRef<number | null>(null)
   const finishReportedRef = useRef(false)
   const roundRef = useRef(1)
@@ -179,10 +174,8 @@ function OnlinePlayContent() {
         if (targetPos !== rawDest) {
           await wait(SLIDE_PAUSE_MS)
           soundManager.play(targetPos > rawDest ? 'ladder' : 'snake')
-          await new Promise<void>((resolve) => {
-            slideResolveRef.current = resolve
-            setVisualState({ type: 'sliding', playerId: pid, fromCell: rawDest, toCell: targetPos })
-          })
+          setVisualState({ type: 'sliding', playerId: pid, toCell: targetPos })
+          await wait(SLIDE_MS)
         }
       }
     }
@@ -328,11 +321,6 @@ function OnlinePlayContent() {
       setLoserQuote(randomQuote)
     }
   }, [winner, loserQuote])
-
-  const handleSlideDone = useCallback(() => {
-    slideResolveRef.current?.()
-    slideResolveRef.current = null
-  }, [])
 
   const enterRoom = async (roomId: string) => {
     const { game } = await apiJoinGame(roomId, onlineName.trim())
@@ -653,75 +641,23 @@ function OnlinePlayContent() {
     if (idx >= 0) displayPositions[idx] = visualState.pos
   } else if (visualState.type === 'sliding') {
     const idx = Object.keys(gameState.player_statuses).indexOf(visualState.playerId)
-    if (idx >= 0) displayPositions[idx] = 0
+    if (idx >= 0) displayPositions[idx] = visualState.toCell
   }
 
 
 
   return (
-    <div className="w-screen h-dvh overflow-hidden p-0 bg-secondary-900 flex flex-col lg:flex-row">
-      {/* Lobby Error Banner */}
-      {errorMsg && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1001] px-4 py-3 text-sm bg-secondary-800 border border-primary-500 text-primary-400 rounded-lg font-bold flex items-center gap-2">
-          <AlertTriangle size={16} className="shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {/* ── Left/Upper body: Board Container ── */}
-      <div className="h-[60%] lg:h-full lg:flex-1 min-h-0 flex flex-col bg-secondary-950">
-        {/* Board viewport */}
-        <div
-          ref={containerRef as React.RefObject<HTMLDivElement>}
-          className="flex-1 min-h-0 w-full relative flex items-center justify-center p-4"
-        >
-          {/* Floating Actions Segmented Group */}
-          <div className="flex absolute top-4 left-4 z-50 items-center bg-secondary-900 rounded-lg overflow-hidden select-none">
-            <button
-              onClick={handleLeaveGame}
-              title="Leave game"
-              aria-label="Leave game"
-              className="flex items-center justify-center p-2.5 text-secondary-300 hover:text-secondary-100 hover:bg-secondary-800/60 cursor-pointer transition-colors border-0 border-r border-secondary-800"
-            >
-              <Home size={18} strokeWidth={2.5} />
-            </button>
-            <SoundToggleButton className="flex items-center justify-center p-2.5 text-secondary-300 hover:text-secondary-100 hover:bg-secondary-800/60 cursor-pointer transition-colors border-0" />
-          </div>
-
-          <ReactionFeed shown={shownReactions} />
-
-          {/* Board background image */}
-          <BoardBackground
-            src="/bg.avif"
-            containerRef={containerRef as React.RefObject<HTMLDivElement>}
-            onRectChange={setGridRect}
-          />
-
-          {/* Grid overlay */}
-          {gridRect && (
-            <BoardGrid
-              rect={gridRect}
-              positions={displayPositions}
-              players={formatPlayers}
-              predictions={predictions}
-            />
-          )}
-
-          {/* Sliding token animations */}
-          {visualState.type === 'sliding' && gridRect && (
-            <SlidingToken
-              playerId={Object.keys(gameState.player_statuses).indexOf(visualState.playerId) as 0 | 1 | 2 | 3}
-              fromCell={visualState.fromCell}
-              toCell={visualState.toCell}
-              rect={gridRect}
-              onDone={handleSlideDone}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* ── Right/Lower side: Sidebar / Panel ── */}
-      <div className="h-[40%] lg:h-full lg:w-80 border-t lg:border-t-0 lg:border-l border-secondary-800 bg-secondary-900 p-4 lg:p-6 select-none shrink-0 overflow-y-auto flex flex-col gap-4 lg:gap-8">
+    <GameRoom
+      homeLabel="Leave game"
+      onHome={handleLeaveGame}
+      board={{
+        positions: displayPositions,
+        players: formatPlayers,
+        predictions,
+        moveMs: visualState.type === 'sliding' ? SLIDE_MS : undefined,
+      }}
+      feed={<ReactionFeed shown={shownReactions} />}
+      panel={<>
         {!winner && <ReactionBar onReact={handleReact} className="shrink-0 lg:order-last" />}
         <div className="w-full flex-1 grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-x-5 gap-y-4 lg:gap-10">
           {/* Player list (Top Right on mobile, Top on desktop) */}
@@ -754,8 +690,15 @@ function OnlinePlayContent() {
             </div>
           )}
         </div>
-      </div>
-
+      </>}
+    >
+      {/* Lobby Error Banner */}
+      {errorMsg && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1001] px-4 py-3 text-sm bg-secondary-800 border border-primary-500 text-primary-400 rounded-lg font-bold flex items-center gap-2">
+          <AlertTriangle size={16} className="shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
       {/* ── Win overlay ── */}
       {winner && (
         <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/95 gap-6 select-none p-6 text-center">
@@ -819,7 +762,7 @@ function OnlinePlayContent() {
           </div>
         </div>
       )}
-    </div>
+    </GameRoom>
   )
 }
 

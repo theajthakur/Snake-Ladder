@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Room for the board and the panel side by side: a large screen, or a phone held sideways */
+@custom-variant wide {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 32rem) { @slot; }
+}
+
 /* Colours come from the logo (navy) and the board (yellow). Coral is for snakes and errors. */
 @theme {
   --color-primary-400: #ff9d8a;

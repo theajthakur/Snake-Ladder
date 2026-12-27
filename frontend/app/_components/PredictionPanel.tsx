@@ -1,5 +1,5 @@
 import React from 'react'
-import type { BoardPrediction } from '@/app/_components/BoardGrid'
+import type { BoardPrediction } from '@/app/_components/board/Board'
 
 /** Which rolls would land the player on a snake or ladder. */
 export default function PredictionPanel({ predictions }: { predictions: BoardPrediction[] }) {

@@ -125,6 +125,8 @@ export default function DiceRoller({
   // Space-bar listener
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // In an open settings window, Space picks an option
+      if (document.querySelector('dialog[open]')) return
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault()
         if (!rolling && !disabled) onRoll()

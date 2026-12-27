@@ -290,7 +290,7 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'What your browser stores',
         paragraphs: ['Your browser’s local storage keeps:'],
         listItems: [
-          'your sound setting and cookie choices',
+          'your sound setting, board theme and cookie choices',
           'your current game, so that you can refresh the page',
           'your room code, player ID and a private key that proves the seat is yours',
           'your wins and streaks against bots',
