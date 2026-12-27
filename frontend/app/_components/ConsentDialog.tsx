@@ -1,176 +1,142 @@
 'use client'
-import React, { useState, useEffect } from 'react'
-import GamingButton from './GamingButton'
+
+import React, { useEffect, useState } from 'react'
+import Link from 'next/link'
 
 interface ConsentPreferences {
-  adStorage: boolean;
-  adUserData: boolean;
-  adPersonalization: boolean;
-  analyticsStorage: boolean;
+  adStorage: boolean
+  adUserData: boolean
+  adPersonalization: boolean
+  analyticsStorage: boolean
+}
+
+const STORAGE_KEY = 'snake_ladder_consent_v2'
+const OPEN_EVENT = 'open-cookie-settings'
+
+const ACCEPT_ALL: ConsentPreferences = { adStorage: true, adUserData: true, adPersonalization: true, analyticsStorage: true }
+const REJECT_ALL: ConsentPreferences = { adStorage: false, adUserData: false, adPersonalization: false, analyticsStorage: false }
+
+function readSaved(): ConsentPreferences | null {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? { ...REJECT_ALL, ...JSON.parse(saved) } : null
+  } catch {
+    return null
+  }
+}
+
+/** Tells the Google tags in app/layout.tsx what they may store. Everything is denied until this runs. */
+function applyConsent(prefs: ConsentPreferences) {
+  const state = (allowed: boolean) => (allowed ? 'granted' : 'denied')
+  const gtag = window.gtag as ((command: string, action: string, params: object) => void) | undefined
+  gtag?.('consent', 'update', {
+    ad_storage: state(prefs.adStorage),
+    ad_user_data: state(prefs.adUserData),
+    ad_personalization: state(prefs.adPersonalization),
+    analytics_storage: state(prefs.analyticsStorage),
+  })
+}
+
+/** Footer link that lets visitors change their mind at any time. */
+export function CookieSettingsButton({ className }: { className?: string }) {
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} className={className}>
+      Cookie settings
+    </button>
+  )
+}
+
+const EQUAL =
+  'flex-1 cursor-pointer rounded-xl border border-secondary-600 bg-secondary-700 px-4 py-3 text-sm font-bold text-secondary-100 hover:bg-secondary-600'
+
+function Choice({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary-500" />
+      <span className="text-sm leading-snug">
+        <span className="block font-bold text-secondary-100">{label}</span>
+        <span className="text-secondary-400">{hint}</span>
+      </span>
+    </label>
+  )
 }
 
 export default function ConsentDialog() {
-  const [isVisible, setIsVisible] = useState(false)
-  const [showManage, setShowManage] = useState(false)
-  
-  // Custom toggles
-  const [preferences, setPreferences] = useState<ConsentPreferences>({
-    adStorage: false,
-    adUserData: false,
-    adPersonalization: false,
-    analyticsStorage: false,
-  })
+  const [visible, setVisible] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const [prefs, setPrefs] = useState(REJECT_ALL)
 
   useEffect(() => {
-    // Check if consent has already been given
-    const stored = localStorage.getItem('snake_ladder_consent_v2')
-    if (!stored) {
-      setIsVisible(true)
-    } else {
-      try {
-        const parsed = JSON.parse(stored) as ConsentPreferences
-        // Set values just in case
-        updateGtagConsent(parsed)
-      } catch (e) {
-        setIsVisible(true)
-      }
+    const saved = readSaved()
+    if (saved) applyConsent(saved)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved choice only exists in the browser
+    else setVisible(true)
+
+    const open = () => {
+      setPrefs(readSaved() ?? REJECT_ALL)
+      setChoosing(true)
+      setVisible(true)
     }
+    window.addEventListener(OPEN_EVENT, open)
+    return () => window.removeEventListener(OPEN_EVENT, open)
   }, [])
 
-  const updateGtagConsent = (prefs: ConsentPreferences) => {
-    if (typeof window !== 'undefined' && (window as any).gtag) {
-      (window as any).gtag('consent', 'update', {
-        'ad_storage': prefs.adStorage ? 'granted' : 'denied',
-        'ad_user_data': prefs.adUserData ? 'granted' : 'denied',
-        'ad_personalization': prefs.adPersonalization ? 'granted' : 'denied',
-        'analytics_storage': prefs.analyticsStorage ? 'granted' : 'denied',
-      })
+  const save = (choice: ConsentPreferences) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(choice))
+    } catch {
+      // Private browsing: the choice still applies to this visit
     }
+    applyConsent(choice)
+    setVisible(false)
+    setChoosing(false)
   }
 
-  const handleAcceptAll = () => {
-    const allAccepted: ConsentPreferences = {
-      adStorage: true,
-      adUserData: true,
-      adPersonalization: true,
-      analyticsStorage: true,
-    }
-    localStorage.setItem('snake_ladder_consent_v2', JSON.stringify(allAccepted))
-    updateGtagConsent(allAccepted)
-    setIsVisible(false)
-  }
-
-  const handleSaveCustom = () => {
-    localStorage.setItem('snake_ladder_consent_v2', JSON.stringify(preferences))
-    updateGtagConsent(preferences)
-    setIsVisible(false)
-  }
-
-  const togglePref = (key: keyof ConsentPreferences) => {
-    setPreferences((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }))
-  }
-
-  if (!isVisible) return null
+  if (!visible) return null
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 md:max-w-md md:left-auto md:right-6 bg-secondary-850/95 border border-secondary-750 backdrop-blur-md rounded-2xl p-6 shadow-2xl text-secondary-100 font-sans flex flex-col gap-4 animate-fade-in transition-all duration-300">
-      <div className="space-y-1.5">
-        <h4 className="text-sm font-black font-sans uppercase tracking-wide text-secondary-100">
-          Cookie Consent &amp; Privacy
-        </h4>
-        <p className="text-[0.7rem] text-secondary-400 leading-relaxed font-medium">
-          We use cookies to synchronize multiplayer lobby rooms, pre-load game audio contexts, and serve contextual ads. You can customize your preferences for users in the EEA, the UK, and Switzerland.
-        </p>
+    <div
+      role="dialog"
+      aria-label="Cookie choices"
+      className="fixed inset-x-3 bottom-3 z-50 flex flex-col gap-4 rounded-2xl border border-secondary-700 bg-secondary-800 p-5 font-sans text-secondary-100 shadow-2xl print:hidden sm:left-auto sm:right-5 sm:bottom-5 sm:w-[26rem]"
+    >
+      <p className="m-0 text-sm leading-relaxed text-secondary-300">
+        May we use cookies to count visits and to show ads? The game works either way.{' '}
+        <Link href="/privacy" className="text-primary-400 underline">Privacy policy</Link>
+      </p>
+
+      {choosing && (
+        <div className="space-y-4">
+          <Choice
+            label="Analytics"
+            hint="Shows us which pages and games people use."
+            checked={prefs.analyticsStorage}
+            onChange={(on) => setPrefs({ ...prefs, analyticsStorage: on })}
+          />
+          <Choice
+            label="Advertising"
+            hint="Lets Google store cookies to show and measure ads."
+            checked={prefs.adStorage}
+            onChange={(on) => setPrefs({ ...prefs, adStorage: on, adUserData: on, adPersonalization: on && prefs.adPersonalization })}
+          />
+          <Choice
+            label="Personalised ads"
+            hint="Ads based on your interests. Needs advertising cookies."
+            checked={prefs.adPersonalization}
+            onChange={(on) => setPrefs({ ...prefs, adPersonalization: on, adStorage: on || prefs.adStorage, adUserData: on || prefs.adUserData })}
+          />
+          <button type="button" onClick={() => save(prefs)} className={`${EQUAL} w-full`}>Save my choices</button>
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <button type="button" onClick={() => save(REJECT_ALL)} className={EQUAL}>Reject all</button>
+        <button type="button" onClick={() => save(ACCEPT_ALL)} className={EQUAL}>Accept all</button>
       </div>
-
-      {showManage ? (
-        <div className="space-y-3.5 border-t border-secondary-800/80 pt-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-secondary-200 block uppercase tracking-tight">Ad Cookies &amp; Data</span>
-              <span className="text-[0.62rem] text-secondary-500 block">Required for third-party cookie tags</span>
-            </div>
-            <button
-              onClick={() => togglePref('adStorage')}
-              className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer outline-none border-0 ${
-                preferences.adStorage ? 'bg-primary-600' : 'bg-secondary-700'
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-full transition-transform ${
-                  preferences.adStorage ? 'translate-x-4' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-secondary-200 block uppercase tracking-tight">Personalized Advertising</span>
-              <span className="text-[0.62rem] text-secondary-500 block">Deliver tailored and relevant board game ads</span>
-            </div>
-            <button
-              onClick={() => {
-                togglePref('adUserData')
-                togglePref('adPersonalization')
-              }}
-              className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer outline-none border-0 ${
-                preferences.adPersonalization ? 'bg-primary-600' : 'bg-secondary-700'
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-full transition-transform ${
-                  preferences.adPersonalization ? 'translate-x-4' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-secondary-200 block uppercase tracking-tight">Analytics Tracker</span>
-              <span className="text-[0.62rem] text-secondary-500 block">Measure loading speed and layout latency</span>
-            </div>
-            <button
-              onClick={() => togglePref('analyticsStorage')}
-              className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer outline-none border-0 ${
-                preferences.analyticsStorage ? 'bg-primary-600' : 'bg-secondary-700'
-              }`}
-            >
-              <div
-                className={`w-4 h-4 bg-white rounded-full transition-transform ${
-                  preferences.analyticsStorage ? 'translate-x-4' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex gap-2 pt-2">
-            <GamingButton onClick={() => setShowManage(false)} theme="classic" size="sm" className="flex-1">
-              Back
-            </GamingButton>
-            <GamingButton onClick={handleSaveCustom} theme="primary" size="sm" className="flex-1">
-              Save Choices
-            </GamingButton>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2 pt-1">
-          <GamingButton onClick={handleAcceptAll} theme="golden" size="lg" className="w-full">
-            Accept All (Consent)
-          </GamingButton>
-          <div className="flex gap-2">
-            <GamingButton onClick={() => setShowManage(true)} theme="classic" size="sm" className="flex-1">
-              Manage Settings
-            </GamingButton>
-            <GamingButton onClick={() => setIsVisible(false)} theme="classic" size="sm" className="flex-1">
-              Dismiss
-            </GamingButton>
-          </div>
-        </div>
+      {!choosing && (
+        <button type="button" onClick={() => setChoosing(true)} className="cursor-pointer border-0 bg-transparent p-0 text-sm text-secondary-400 underline hover:text-secondary-200">
+          Choose what to allow
+        </button>
       )}
     </div>
   )

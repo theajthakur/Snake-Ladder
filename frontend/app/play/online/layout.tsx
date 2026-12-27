@@ -1,17 +1,56 @@
-import type { Metadata } from 'next'
+import React from 'react'
+import JsonLd from '@/app/_components/JsonLd'
+import PlayGuide from '@/app/_components/PlayGuide'
+import { breadcrumbSchema, pageMetadata } from '@/lib/site'
 
-export const metadata: Metadata = {
-  title: 'Online Multiplayer Lobby - Play Snake & Ladder with Friends',
-  description: 'Create or join real-time multiplayer rooms for Snake & Ladder online. Invite friends using room codes and play online board games in your browser.',
-  alternates: {
-    canonical: '/play/online',
+export const metadata = pageMetadata({
+  path: '/play/online',
+  title: 'Snake and Ladder Multiplayer: Create or Join an Online Room',
+  description:
+    'Play Snake and Ladder multiplayer in your browser. Create a private room for 2, 3 or 4 players, share the link, and roll. Free, with no account or download.',
+})
+
+const SECTIONS = [
+  {
+    heading: 'Play Snake and Ladder with friends online',
+    paragraphs: [
+      'Host a room above, then send the link to your friends. They open it on any phone or computer, type a nickname, and join. The game starts when the room is full.',
+      'Choose **Friends Only** to keep the room private, or **Anyone Can Join** to meet other players. For each step in detail, see [how to play online with friends](/multiplayer-guide).',
+    ],
   },
-}
+  {
+    heading: 'What happens in a room',
+    paragraphs: [],
+    listItems: [
+      'Two, three or four players take turns on the same board.',
+      'Our server rolls the dice for everyone, so [nobody can cheat](/blog/how-dice-math-works).',
+      'Send emoji reactions while you wait for your turn.',
+      'Ask for a rematch at the end. The room keeps score.',
+    ],
+    listType: 'unordered' as const,
+  },
+]
 
-export default function OnlineLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  return <>{children}</>
+const FAQS = [
+  {
+    question: 'Where is my invite code?',
+    answer: 'You see it in the waiting room after you host. You can copy the full link there too, which is easier for your friends.',
+  },
+  {
+    question: 'Can I play if nobody I know is online?',
+    answer: 'Yes. Tap Play Now on the [home page](/). You join a waiting player if there is one, or play a bot.',
+  },
+  {
+    question: 'Can we play on one phone instead?',
+    answer: 'Yes. Use [the offline game](/play/offline) and pass the phone after each turn.',
+  },
+]
+
+export default function OnlineLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <JsonLd data={breadcrumbSchema([{ name: 'Online Multiplayer', path: '/play/online' }])} />
+      <PlayGuide sections={SECTIONS} faqs={FAQS}>{children}</PlayGuide>
+    </>
+  )
 }

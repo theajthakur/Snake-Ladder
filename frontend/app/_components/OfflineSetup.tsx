@@ -18,6 +18,7 @@ interface OfflineSetupProps {
   handleSkipAll: () => void
   handleLaunch: () => void
   onBack: () => void
+  title?: string
 }
 
 export default function OfflineSetup({
@@ -30,13 +31,14 @@ export default function OfflineSetup({
   handleSkipAll,
   handleLaunch,
   onBack,
+  title = 'Offline Setup',
 }: OfflineSetupProps) {
   return (
     <div className="flex-1 flex flex-col justify-between font-sans">
       <div>
         {/* Header */}
         <div className="text-center mb-6 select-none">
-          <h1 className="text-xl font-black text-secondary-100 font-orbitron tracking-wider">Offline Setup</h1>
+          <h1 className="text-xl font-black text-secondary-100 font-orbitron tracking-wider">{title}</h1>
           <p className="text-[0.7rem] text-secondary-400 font-semibold mt-1">Choose player count and names</p>
         </div>
 

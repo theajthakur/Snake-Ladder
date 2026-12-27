@@ -75,3 +75,12 @@ html, body, button, a, input, select, textarea, [role="button"] {
 @media (prefers-reduced-motion: reduce) {
   .reaction-pop { animation: none; }
 }
+
+/* The text under a play page shows with its setup form, and disappears once a game is open */
+.play-guide { display: none; }
+.play-shell:has([data-lobby]) .play-guide { display: block; }
+
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff; }
+}

@@ -13,7 +13,7 @@
  *  'stepping' → grid renders player at intermediate pos
  *  'sliding'  → grid hides player (SlidingToken takes over)
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ContainRect } from '@/app/_utils/boardGeometry'
 import {
@@ -32,6 +32,7 @@ import { resolveCell, snakeMap, ladderMap } from '@/app/data/boardData'
 
 import BoardBackground from '@/app/_components/BoardBackground'
 import BoardGrid, { type BoardPrediction } from '@/app/_components/BoardGrid'
+import OfflineLobby from '@/app/_components/OfflineLobby'
 import PlayerPanel from '@/app/_components/PlayerPanel'
 import DiceRoller from '@/app/_components/DiceRoller'
 import SlidingToken from '@/app/_components/SlidingToken'
@@ -81,12 +82,16 @@ export default function OfflinePlayPage() {
   useEffect(() => { busyRef.current = busy }, [busy])
 
   // ── Load ──────────────────────────────────────────────────────────────────
-  useEffect(() => {
+  // A layout effect, so players coming from the menu never see the setup form flash by
+  useLayoutEffect(() => {
     const s = loadGameState()
-    if (!s) { router.replace('/'); return }
-    setGameState(s)
-    soundManager.preload()
-  }, [router])
+    if (s) setGameState(s)
+  }, [])
+
+  const hasGame = gameState !== null
+  useEffect(() => {
+    if (hasGame) soundManager.preload()
+  }, [hasGame])
 
   // ── Persist ───────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -276,7 +281,7 @@ export default function OfflinePlayPage() {
   const hasBot = !!gameState?.players.some((p) => p.bot)
 
   // ── Render guards ─────────────────────────────────────────────────────────
-  if (!gameState) return null
+  if (!gameState) return <OfflineLobby onStart={startNext} />
 
   const active = currentPlayer(gameState)
   const isLocked = gameState.positions[active.id] === 0

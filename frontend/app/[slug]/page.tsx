@@ -2,9 +2,13 @@ import React from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { infoPages } from '@/app/info/infoData'
-import SupportHub from '@/app/info/SupportHub'
 import { BookOpen, Scale, Terminal, HeartHandshake, ArrowLeft, Home } from 'lucide-react'
-import PeerlistBadge from '@/app/_components/PeerlistBadge'
+import AdSense from '@/app/_components/AdSense'
+import ContentSections from '@/app/_components/ContentSections'
+import FaqList from '@/app/_components/FaqList'
+import JsonLd from '@/app/_components/JsonLd'
+import SiteFooter from '@/app/_components/SiteFooter'
+import { breadcrumbSchema, faqSchema, pageMetadata } from '@/lib/site'
 
 // Define static slugs to pre-render at build time
 export async function generateStaticParams() {
@@ -13,19 +17,10 @@ export async function generateStaticParams() {
   }))
 }
 
-// Generate dynamic metadata for each path
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const page = infoPages[slug]
+  const page = infoPages[(await params).slug]
   if (!page) return {}
-
-  return {
-    title: `${page.title}`,
-    description: page.description,
-    alternates: {
-      canonical: `/${slug}`,
-    },
-  }
+  return pageMetadata({ path: `/${page.slug}`, title: page.metaTitle, description: page.description })
 }
 
 const CATEGORIES = [
@@ -66,19 +61,23 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
 
   return (
     <div className="min-h-screen bg-secondary-900 text-secondary-100 font-sans flex flex-col">
+      {activePage.category === 'guides' && <AdSense />}
+      <JsonLd data={breadcrumbSchema([{ name: activePage.title, path: `/${activePage.slug}` }])} />
+      {activePage.faqs && <JsonLd data={faqSchema(activePage.faqs)} />}
+
       {/* ── Top Header Navigation ── */}
-      <header className="sticky top-0 z-50 bg-secondary-900/90 backdrop-blur-md border-b border-secondary-800 py-4 px-6 flex items-center justify-between">
+      <header className="sticky top-0 z-50 bg-secondary-900/90 backdrop-blur-md border-b border-secondary-800 py-4 px-4 sm:px-6 flex items-center justify-between">
         <Link
           href="/"
           className="flex items-center gap-2 text-secondary-200 hover:text-primary-500 font-orbitron font-black tracking-tight text-lg transition-colors no-underline"
         >
-          <img src="/logo.png" alt="Logo" className="w-7 h-7 object-contain rounded" />
-          <span>Snake &amp; Ladder</span>
+          <img src="/icon-48.png" alt="" width={28} height={28} />
+          <span className="whitespace-nowrap">Snake &amp; Ladder</span>
         </Link>
         <div className="flex gap-3">
           <Link
             href="/"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary-800 hover:bg-secondary-750 border border-secondary-700 hover:border-secondary-600 text-xs font-bold rounded-lg transition-colors text-secondary-200 no-underline"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-secondary-800 hover:bg-secondary-750 border border-secondary-700 hover:border-secondary-600 text-xs font-bold rounded-lg transition-colors text-secondary-200 no-underline"
           >
             <Home size={14} />
             <span>Home</span>
@@ -88,13 +87,13 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
             className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 hover:bg-primary-500 text-xs font-black rounded-lg transition-colors text-white no-underline shadow-sm"
           >
             <ArrowLeft size={14} />
-            <span>Play Game</span>
+            <span className="whitespace-nowrap">Play Game</span>
           </Link>
         </div>
       </header>
 
       {/* ── Main Layout Wrapper ── */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 py-8 flex flex-col lg:flex-row gap-8">
+      <div className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 py-8 flex flex-col-reverse lg:flex-row gap-8">
 
         {/* ── Left Sidebar Navigation (Desktop) ── */}
         <aside className="w-full lg:w-72 shrink-0 flex flex-col gap-6">
@@ -104,10 +103,10 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
 
             return (
               <div key={cat.id} className="bg-secondary-850/40 border border-secondary-800/60 rounded-xl p-4">
-                <h4 className="flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-wider text-secondary-400 mb-3 font-sans pb-1.5 border-b border-secondary-800/40">
+                <p className="m-0 flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-wider text-secondary-400 mb-3 font-sans pb-1.5 border-b border-secondary-800/40">
                   <Icon size={13} className="text-primary-500" />
                   <span>{cat.label}</span>
-                </h4>
+                </p>
                 <ul className="space-y-1 p-0 m-0 list-none">
                   {catPages.map((page) => (
                     <li key={page.slug}>
@@ -136,7 +135,7 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
               <span className="text-[0.62rem] font-bold text-primary-500 uppercase tracking-wider bg-primary-950/30 px-2.5 py-1 rounded border border-primary-900/30">
                 {CATEGORIES.find((c) => c.id === activePage.category)?.label}
               </span>
-              <h1 className="text-3xl font-black font-sans text-secondary-100 tracking-tight mt-3 mb-2 uppercase">
+              <h1 className="text-3xl font-black font-sans text-secondary-100 tracking-tight mt-3 mb-2">
                 {activePage.title}
               </h1>
               <p className="text-sm text-secondary-400 font-medium leading-relaxed">
@@ -144,43 +143,15 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
               </p>
             </header>
 
-            {/* Sections */}
             <div className="space-y-8">
-              {activePage.sections.map((sect, idx) => (
-                <section key={idx} className="space-y-4">
-                  {sect.heading && (
-                    <h2 className="text-lg font-bold font-sans text-secondary-100 uppercase tracking-wide">
-                      {sect.heading}
-                    </h2>
-                  )}
-                  {sect.paragraphs.map((p, pIdx) => (
-                    <p key={pIdx} className="text-sm leading-relaxed text-secondary-400">
-                      {p}
-                    </p>
-                  ))}
+              <ContentSections sections={activePage.sections} />
 
-                  {sect.listItems && sect.listItems.length > 0 && (
-                    sect.listType === 'ordered' ? (
-                      <ol className="list-decimal list-inside space-y-2 text-sm text-secondary-400 pl-2">
-                        {sect.listItems.map((item, itemIdx) => (
-                          <li key={itemIdx} className="leading-relaxed">{item}</li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <ul className="list-disc list-inside space-y-2 text-sm text-secondary-400 pl-2">
-                        {sect.listItems.map((item, itemIdx) => (
-                          <li key={itemIdx} className="leading-relaxed">{item}</li>
-                        ))}
-                      </ul>
-                    )
+              {activePage.faqs && (
+                <section>
+                  {activePage.sections.length > 1 && (
+                    <h2 className="mb-4 text-lg sm:text-xl font-bold font-sans text-secondary-100">Common questions</h2>
                   )}
-                </section>
-              ))}
-
-              {/* Dynamic Interactive Form Integrations */}
-              {activePage.slug === 'contact' && (
-                <section className="mt-8 pt-8 border-t border-secondary-800/40">
-                  <SupportHub />
+                  <FaqList faqs={activePage.faqs} />
                 </section>
               )}
             </div>
@@ -189,9 +160,9 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
           {/* ── Contextual Internal Links footer (EEAT verification flow) ── */}
           {relatedPages.length > 0 && (
             <div className="mt-8 p-6 bg-secondary-850/30 border border-secondary-800/60 rounded-xl">
-              <h4 className="text-xs font-bold text-secondary-200 uppercase tracking-wide mb-3 font-sans">
-                Related Resources in this section:
-              </h4>
+              <p className="m-0 mb-3 text-sm font-bold text-secondary-200 font-sans">
+                Read next
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {relatedPages.slice(0, 3).map((page) => (
                   <Link
@@ -208,22 +179,7 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
         </main>
       </div>
 
-      {/* Footer copyright */}
-      <footer className="bg-secondary-950 border-t border-secondary-800 py-8 px-4 mt-auto">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <PeerlistBadge />
-
-          {/* Copyright line */}
-          <div className="flex flex-col sm:flex-row justify-between items-center text-xs text-secondary-500 gap-4 text-center sm:text-left pt-2">
-            <p>© {new Date().getFullYear()} Snake &amp; Ladder Online. All rights reserved.</p>
-            <div className="flex gap-4 flex-wrap justify-center">
-              <Link href="/privacy" className="hover:text-secondary-400">Privacy Policy</Link>
-              <Link href="/terms" className="hover:text-secondary-400">Terms &amp; Conditions</Link>
-              <Link href="/contact" className="hover:text-secondary-400">Support</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

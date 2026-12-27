@@ -1,72 +1,40 @@
-export interface BlogFAQ {
-  question: string;
-  answer: string;
-}
-
-export interface BlogSection {
-  heading?: string;
-  paragraphs: string[];
-  listItems?: string[];
-  listType?: 'ordered' | 'unordered';
-  codeBlock?: {
-    code: string;
-    language: string;
-  };
-}
+import type { ContentSection } from '@/app/_components/ContentSections'
+import type { Faq } from '@/app/_components/FaqList'
+import { post as history } from './posts/history-of-snakes-and-ladders'
+import { post as odds } from './posts/ultimate-strategy-guide'
+import { post as fairDice } from './posts/how-dice-math-works'
+import { post as teaching } from './posts/teaching-kids-math-with-dice'
+import { post as gameNight } from './posts/rise-of-online-board-gaming'
 
 export interface BlogPost {
-  id: string;
-  slug: string;
-  title: string;
-  metaTitle: string;
-  metaDescription: string;
-  excerpt: string;
-  coverImage: string;
-  author: {
-    name: string;
-    role: string;
-    avatar: string;
-  };
-  publishDate: string;
-  updatedDate: string;
-  category: 'strategy' | 'mechanics' | 'history' | 'lists' | 'development' | 'trends';
-  tags: string[];
-  readingTime: string;
-  keywords: string[];
-  sections: BlogSection[];
-  faqs?: BlogFAQ[];
+  slug: string
+  /** The heading on the page */
+  title: string
+  /** The title in search results: about 60 characters */
+  metaTitle: string
+  /** About 155 characters */
+  metaDescription: string
+  excerpt: string
+  publishDate: string
+  updatedDate: string
+  category: string
+  readingTime: string
+  sections: ContentSection[]
+  faqs: Faq[]
+  /** Slugs of the articles to read next */
+  related: string[]
 }
 
-import { post as post1 } from './posts/history-of-snakes-and-ladders';
-import { post as post2 } from './posts/ultimate-strategy-guide';
-import { post as post3 } from './posts/how-dice-math-works';
-import { post as post4 } from './posts/fastapi-for-real-time-lobbies';
-import { post as post5 } from './posts/teaching-kids-math-with-dice';
-import { post as post6 } from './posts/rise-of-online-board-gaming';
-
-export const allBlogPosts: BlogPost[] = [
-  post1,
-  post2,
-  post3,
-  post4,
-  post5,
-  post6
-];
+/**
+ * One article per subject. Before adding one, check that no page here already answers the
+ * same question: improve that page instead. When you remove one, add it to redirects.js.
+ */
+export const allBlogPosts: BlogPost[] = [odds, history, gameNight, teaching, fairDice]
 
 export function getBlogBySlug(slug: string): BlogPost | undefined {
-  return allBlogPosts.find(p => p.slug === slug);
+  return allBlogPosts.find((p) => p.slug === slug)
 }
 
-export function getRecentBlogs(limit: number = 5): BlogPost[] {
-  return [...allBlogPosts]
-    .sort((a, b) => new Date(b.publishDate).getTime() - new Date(a.publishDate).getTime())
-    .slice(0, limit);
-}
-
-export function getRelatedBlogs(slug: string, limit: number = 3): BlogPost[] {
-  const current = getBlogBySlug(slug);
-  if (!current) return [];
-  return allBlogPosts
-    .filter(p => p.slug !== slug && (p.category === current.category || p.tags.some(t => current.tags.includes(t))))
-    .slice(0, limit);
+export function getRelatedBlogs(post: BlogPost): BlogPost[] {
+  return post.related.flatMap((slug) => getBlogBySlug(slug) ?? [])
 }

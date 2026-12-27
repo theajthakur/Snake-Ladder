@@ -557,18 +557,18 @@ function OnlinePlayContent() {
   // Lobby view before game details are loaded
   if (!gameId || !playerId) {
     return (
-      <div className="flex min-h-screen w-screen items-center justify-center bg-secondary-900 p-4 font-sans text-secondary-100">
+      <div data-lobby className="flex min-h-screen w-full items-center justify-center bg-secondary-900 p-4 font-sans text-secondary-100">
         <div className="relative z-10 w-full max-w-md bg-secondary-800 border border-secondary-700 rounded-2xl p-8 shadow-sm">
           <div className="text-center mb-8 flex flex-col items-center">
             <div className="flex justify-center gap-3.5 mb-3 text-primary-500">
               <Globe size={40} />
               <Dices size={40} />
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-secondary-100 uppercase">
-              Online Multiplayer
+            <h1 className="text-2xl font-black tracking-tight text-secondary-100">
+              Snake &amp; Ladder Multiplayer
             </h1>
             <p className="text-xs text-secondary-400 mt-2 font-medium">
-              Join or host a game session on the server
+              Create a room or join a friend’s. No sign-up.
             </p>
           </div>
 
@@ -985,7 +985,14 @@ function OnlinePlayContent() {
 
 export default function OnlinePlayPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen w-screen items-center justify-center bg-secondary-900 font-sans text-secondary-400 text-xs italic">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div data-lobby className="flex min-h-screen w-full flex-col items-center justify-center gap-2 bg-secondary-900 font-sans text-secondary-100">
+          <h1 className="m-0 text-2xl font-black tracking-tight">Snake &amp; Ladder Multiplayer</h1>
+          <p className="m-0 text-sm text-secondary-400">Loading...</p>
+        </div>
+      }
+    >
       <OnlinePlayContent />
     </Suspense>
   )
