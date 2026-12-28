@@ -8,7 +8,7 @@ export const HOME_DESCRIPTION =
   'Play Snake and Ladder online for free. Start instantly against a bot, invite friends to a private multiplayer room, or share one screen. No download, no sign-up.'
 
 export const OG_IMAGE = {
-  url: '/og-card.jpg',
+  url: '/share-card.jpg',
   width: 1200,
   height: 630,
   alt: 'Snake and Ladder online multiplayer board game',
@@ -21,16 +21,17 @@ interface PageInfo {
   /** Dates make it an article */
   published?: string
   modified?: string
+  locale?: string
 }
 
 /** Title, description, canonical and social tags for one page. */
-export function pageMetadata({ path, title, description, published, modified }: PageInfo): Metadata {
+export function pageMetadata({ path, title, description, published, modified, locale = 'en_US' }: PageInfo): Metadata {
   const article = published ? { type: 'article' as const, publishedTime: published, modifiedTime: modified } : { type: 'website' as const }
   return {
     title: { absolute: title },
     description,
     alternates: { canonical: path },
-    openGraph: { ...article, locale: 'en_US', siteName: SITE_NAME, url: path, title, description, images: [OG_IMAGE] },
+    openGraph: { ...article, locale, siteName: SITE_NAME, url: path, title, description, images: [OG_IMAGE] },
     twitter: { card: 'summary_large_image', title, description, images: [OG_IMAGE.url] },
   }
 }

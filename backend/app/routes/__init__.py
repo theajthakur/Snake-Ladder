@@ -3,7 +3,9 @@ from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, status
 from .utils import throw_dice
 from app.utils.game import start_game, join_game, leave_game, request_rematch, send_reaction, check_in, remove_expired_games, list_open_games, is_ready_to_play, get_seat, games, stats
-from app.utils.leaderboard import LeaderboardUnavailable, public_board, standing
+from app.utils.challenge import get_challenge, play_challenge
+from app.utils.database import DatabaseUnavailable
+from app.utils.leaderboard import public_board, standing
 from .schemas import (
     StartGameRequestBody,
     StartGameResponse,
@@ -24,7 +26,9 @@ from .schemas import (
     GameModel,
     OpenRoomInfo,
     LeaderboardResponse,
-    GameResultResponse
+    GameResultResponse,
+    ChallengeResponse,
+    ChallengeGuessRequestBody
 )
 
 api_router = APIRouter()
@@ -384,7 +388,7 @@ def get_open_rooms():
 def leaderboard_endpoint(x_leaderboard_id: Optional[str] = Header(None)):
     try:
         return public_board(x_leaderboard_id)
-    except LeaderboardUnavailable as e:
+    except DatabaseUnavailable as e:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The leaderboard is not available") from e
 
 
@@ -425,5 +429,43 @@ def game_result_endpoint(game_id: str, x_player_token: Optional[str] = Header(No
     try:
         counted = saved_win.result(timeout=8) if saved_win else False
         return {"counted": counted, "turns": turns, **standing(player.leaderboard_key)}
-    except (LeaderboardUnavailable, TimeoutError) as e:
+    except (DatabaseUnavailable, TimeoutError) as e:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The leaderboard is not available") from e
+
+
+CHALLENGE_ERRORS = {
+    status.HTTP_503_SERVICE_UNAVAILABLE: {
+        "model": ErrorResponse,
+        "description": "The challenge database is not available."
+    }
+}
+
+
+@api_router.get(
+    "/challenge",
+    response_model=ChallengeResponse,
+    responses=CHALLENGE_ERRORS,
+    summary="Today's challenge",
+    description="Your guess and streak. The dice are only included once you have guessed.",
+    tags=["Daily challenge"]
+)
+def challenge_endpoint(x_challenge_token: Optional[str] = Header(None)):
+    try:
+        return get_challenge(x_challenge_token)
+    except DatabaseUnavailable as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The daily challenge is not available") from e
+
+
+@api_router.post(
+    "/challenge",
+    response_model=ChallengeResponse,
+    responses=CHALLENGE_ERRORS,
+    summary="Guess today's number of turns",
+    description="One guess per player and day. Sending another one returns the first.",
+    tags=["Daily challenge"]
+)
+def challenge_guess_endpoint(request: ChallengeGuessRequestBody):
+    try:
+        return play_challenge(request.guess, request.token)
+    except DatabaseUnavailable as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The daily challenge is not available") from e

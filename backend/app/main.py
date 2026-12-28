@@ -28,6 +28,10 @@ It supports starting game lobbies, joining active sessions, throwing dice, and r
             "description": "Daily and monthly fastest wins."
         },
         {
+            "name": "Daily challenge",
+            "description": "One guessing game a day, with streaks."
+        },
+        {
             "name": "System",
             "description": "General status, sanity checks, and health endpoints."
         }

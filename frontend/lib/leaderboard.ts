@@ -2,9 +2,9 @@ import api from './api'
 
 export interface BoardEntry {
   rank: number
-  name: string
+  /** Null for an open place, which shows a score to beat */
+  name: string | null
   turns: number
-  bot: boolean
   is_you: boolean
 }
 
@@ -24,6 +24,9 @@ export interface Leaderboard {
   entries: BoardEntry[]
   month: string
   monthly: MonthEntry[]
+  /** The month before, and its top 3 */
+  last_month: string
+  champions: MonthEntry[]
 }
 
 export interface GameResult {

@@ -4,7 +4,6 @@ The daily and monthly leaderboards.
 Only online wins count, because there the server rolls the dice. The rest of the game never
 depends on this file: without a database the leaderboard is simply unavailable.
 """
-import os
 import random
 import re
 import time
@@ -14,10 +13,7 @@ from threading import Lock
 from typing import List, Optional
 from uuid import uuid4
 
-from dotenv import load_dotenv
-from psycopg_pool import ConnectionPool
-
-load_dotenv()
+from app.utils.database import SCHEMA, DatabaseUnavailable, database
 
 # India has no daylight saving time
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -28,43 +24,17 @@ TOP_SIZE = 20
 DAILY_WINNERS = 3
 # A game that ends just before midnight may be saved a moment after it
 CLOSE_DELAY = timedelta(minutes=10)
-KEEP_WINS_DAYS = 35
-KEEP_WINNERS_DAYS = 400
+# A month's daily results are deleted once this many days of the next month have passed
+KEEP_DAYS_AFTER_MONTH = 5
+# Challenge players who haven't played for this long are forgotten
+KEEP_INACTIVE_PLAYERS_DAYS = 400
+CHAMPIONS = 3
 CACHE_SECONDS = 15
 RETRY_AFTER_SECONDS = 30
 
-# Bots fill the board so that it is never empty. They are always shown as bots and can't win a day.
-# (number of bots, fewest turns, most turns)
-BOT_SCORES = [(5, 33, 37), (5, 40, 45), (5, 47, 52), (5, 54, 60)]
-BOT_NAMES = [
-    "Mango", "Ziggy", "Pixel", "Biscuit", "Turbo", "Momo", "Rocket", "Pepper", "Waffle", "Comet",
-    "Noodle", "Jazz", "Bubbles", "Sunny", "Pickle", "Dash", "Peanut", "Cosmo", "Muffin", "Ziptop",
-]
-
-SCHEMA = os.getenv("LEADERBOARD_SCHEMA", "public")
-if not re.fullmatch(r"[a-z_]+", SCHEMA):
-    raise ValueError("LEADERBOARD_SCHEMA may only contain a-z and _")
-
-CREATE_TABLES = f"""
-create table if not exists {SCHEMA}.wins (
-    id uuid primary key,
-    day date not null,
-    player_key text not null,
-    name text not null,
-    turns integer not null check (turns > 0),
-    players smallint not null,
-    finished_at timestamptz not null
-);
-create index if not exists wins_day_turns on {SCHEMA}.wins (day, turns);
-create table if not exists {SCHEMA}.daily_winners (
-    day date not null,
-    place smallint not null,
-    player_key text not null,
-    name text not null,
-    turns integer not null,
-    primary key (day, place)
-);
-"""
+# Open places show a score to beat, so the board is never empty and a very slow win can't come first.
+# They have no name, because nobody has played them. (number of places, fewest turns, most turns)
+TARGET_SCORES = [(5, 33, 37), (5, 40, 45), (5, 47, 52), (5, 54, 60)]
 
 # Each player's best win of the day; the earlier one if two are equal
 DAY_QUERY = f"""
@@ -83,6 +53,8 @@ select * from (
 ) best order by turns, day, place limit {TOP_SIZE}
 """
 
+RECORDS_QUERY = f"select player_key, name, turns, day, place from {SCHEMA}.monthly_records where month = %s order by place"
+
 # Safe to run twice, and catches up on every day that was missed
 CLOSE_DAYS_QUERY = f"""
 insert into {SCHEMA}.daily_winners (day, place, player_key, name, turns)
@@ -96,45 +68,6 @@ select day, place, player_key, name, turns from (
 ) ranked where place <= {DAILY_WINNERS}
 on conflict do nothing
 """
-
-
-class LeaderboardUnavailable(Exception):
-    pass
-
-
-# ── Database ──────────────────────────────────────────────────────────────────
-
-_pool: Optional[ConnectionPool] = None
-_pool_lock = Lock()
-_tables_ready = False
-
-
-def _database():
-    """A connection from the pool. The tables are created on first use."""
-    global _pool, _tables_ready
-    url = os.getenv("NEON_DB_URI", "").strip()
-    if not url:
-        raise LeaderboardUnavailable("NEON_DB_URI is not set")
-    with _pool_lock:
-        if _pool is None:
-            _pool = ConnectionPool(
-                url,
-                # No idle connections, so that Neon can go to sleep
-                min_size=0,
-                max_size=4,
-                max_idle=60,
-                timeout=6,
-                reconnect_timeout=0,
-                check=ConnectionPool.check_connection,
-                # Neon's pooled address doesn't keep prepared statements
-                kwargs={"connect_timeout": 6, "prepare_threshold": None},
-                open=True,
-            )
-        if not _tables_ready:
-            with _pool.connection() as conn:
-                conn.execute(CREATE_TABLES)
-            _tables_ready = True
-    return _pool.connection()
 
 
 # ── Names ─────────────────────────────────────────────────────────────────────
@@ -174,12 +107,11 @@ def is_locked(now: datetime) -> bool:
     return now.hour < OPENS_AT_HOUR
 
 
-def _bots(day: date) -> List[dict]:
-    """The same bots and scores for everyone all day, and new ones tomorrow."""
+def _targets(day: date) -> List[dict]:
+    """The same scores to beat for everyone all day, and new ones tomorrow."""
     rng = random.Random(day.isoformat())
-    names = rng.sample(BOT_NAMES, len(BOT_NAMES))
-    turns = [rng.randint(low, high) for count, low, high in BOT_SCORES for _ in range(count)]
-    return [{"name": name, "turns": t, "bot": True, "key": None} for name, t in zip(names, sorted(turns))]
+    turns = [rng.randint(low, high) for count, low, high in TARGET_SCORES for _ in range(count)]
+    return [{"name": None, "turns": t, "key": None} for t in sorted(turns)]
 
 
 # ── Saving ────────────────────────────────────────────────────────────────────
@@ -198,7 +130,7 @@ def _save_win(row: tuple) -> bool:
     for pause in (0, 1, 4):
         time.sleep(pause)
         try:
-            with _database() as conn:
+            with database() as conn:
                 conn.execute(
                     f"insert into {SCHEMA}.wins (id, day, player_key, name, turns, players, finished_at) "
                     "values (%s, %s, %s, %s, %s, %s, %s) on conflict do nothing",
@@ -206,16 +138,11 @@ def _save_win(row: tuple) -> bool:
                 )
             _forget_cache()
             return True
-        except LeaderboardUnavailable:
+        except DatabaseUnavailable:
             return False
         except Exception as e:
             print(f"[LEADERBOARD ERROR] Could not save a win: {type(e).__name__}", flush=True)
     return False
-
-
-def close_database() -> None:
-    if _pool is not None:
-        _pool.close()
 
 
 def close_finished_days(conn, now: datetime) -> int:
@@ -223,17 +150,53 @@ def close_finished_days(conn, now: datetime) -> int:
     return conn.execute(CLOSE_DAYS_QUERY, ((now - CLOSE_DELAY).date(),)).rowcount
 
 
+def month_end(month: date) -> date:
+    return (month + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+
+
+def month_top(conn, month: date) -> List[tuple]:
+    """The best daily winners of a month, from its record once the daily results are gone."""
+    return (
+        conn.execute(RECORDS_QUERY, (month,)).fetchall()
+        or conn.execute(MONTH_QUERY, (month, month_end(month))).fetchall()
+    )
+
+
+def archive_old_months(conn, now: datetime) -> str:
+    """Stores the final leaderboard of every past month, then deletes that month's daily results."""
+    if now.day <= KEEP_DAYS_AFTER_MONTH:
+        return "past months kept for now"
+    this_month = now.date().replace(day=1)
+    months = conn.execute(
+        f"select distinct date_trunc('month', day)::date from {SCHEMA}.daily_winners where day < %s", (this_month,)
+    ).fetchall()
+    for (month,) in months:
+        for place, (key, name, turns, day, _) in enumerate(
+            conn.execute(MONTH_QUERY, (month, month_end(month))).fetchall(), 1
+        ):
+            conn.execute(
+                f"insert into {SCHEMA}.monthly_records (month, place, player_key, name, turns, day) "
+                "values (%s, %s, %s, %s, %s, %s) on conflict do nothing",
+                (month, place, key, name, turns, day),
+            )
+    deleted = sum(
+        conn.execute(f"delete from {SCHEMA}.{table} where day < %s", (this_month,)).rowcount
+        for table in ("wins", "daily_winners", "challenge_plays", "challenges")
+    )
+    return f"{len(months)} months recorded, {deleted} old rows deleted"
+
+
 def run_daily_job() -> str:
     now = now_ist()
-    with _database() as conn:
+    # One transaction: if anything fails, nothing is deleted
+    with database() as conn:
         winners = close_finished_days(conn, now)
-        old_wins = conn.execute(
-            f"delete from {SCHEMA}.wins where day < %s", (now.date() - timedelta(days=KEEP_WINS_DAYS),)
+        archived = archive_old_months(conn, now)
+        forgotten = conn.execute(
+            f"delete from {SCHEMA}.challenge_players where last_day < %s",
+            (now.date() - timedelta(days=KEEP_INACTIVE_PLAYERS_DAYS),),
         ).rowcount
-        old_winners = conn.execute(
-            f"delete from {SCHEMA}.daily_winners where day < %s", (now.date() - timedelta(days=KEEP_WINNERS_DAYS),)
-        ).rowcount
-    return f"{winners} daily winners saved, {old_wins} old wins and {old_winners} old winners deleted"
+    return f"{winners} daily winners saved, {archived}, {forgotten} inactive challenge players deleted"
 
 
 # ── Reading ───────────────────────────────────────────────────────────────────
@@ -251,36 +214,43 @@ def _forget_cache() -> None:
     _cache_until = 0.0
 
 
+def _month_entries(rows: List[tuple]) -> List[dict]:
+    return [{"rank": i, "key": r[0], "name": r[1], "turns": r[2], "day": r[3]} for i, r in enumerate(rows, 1)]
+
+
 def _load(now: datetime) -> dict:
     locked = is_locked(now)
     # While today's board is hidden, show how yesterday ended
     day = now.date() - timedelta(days=1) if locked else now.date()
     last_closed = (now - CLOSE_DELAY).date() - timedelta(days=1)
-    with _database() as conn:
+    with database() as conn:
         close_finished_days(conn, now)
         rows = conn.execute(DAY_QUERY, (day,)).fetchall()
-        month_rows = conn.execute(MONTH_QUERY, (last_closed.replace(day=1), last_closed)).fetchall()
+        month = last_closed.replace(day=1)
+        month_rows = month_top(conn, month)
+        last_month = (month - timedelta(days=1)).replace(day=1)
+        champions = month_top(conn, last_month)[:CHAMPIONS]
 
-    players = [{"name": r[1], "turns": r[2], "bot": False, "key": r[0]} for r in rows]
-    # Sorting keeps the order of equal scores, so a player ranks above a bot with the same score
-    entries = sorted(players + _bots(day), key=lambda e: e["turns"])
+    players = [{"name": r[1], "turns": r[2], "key": r[0]} for r in rows]
+    # Sorting keeps the order of equal scores, so a player who equals a target takes its place
+    entries = sorted(players + _targets(day), key=lambda e: e["turns"])
     return {
         "locked": locked,
         "day": day,
         "entries": [{**e, "rank": i} for i, e in enumerate(entries, 1)],
-        "month": last_closed.replace(day=1),
-        "monthly": [
-            {"rank": i, "key": r[0], "name": r[1], "turns": r[2], "day": r[3]} for i, r in enumerate(month_rows, 1)
-        ],
+        "month": month,
+        "monthly": _month_entries(month_rows),
+        "last_month": last_month,
+        "champions": _month_entries(champions),
     }
 
 
 def get_board() -> dict:
-    """Both boards, with every player of the day. Raises LeaderboardUnavailable without a database."""
+    """Both boards, with every player of the day. Raises DatabaseUnavailable without a database."""
     global _cache, _cache_until, _failed_until
     with _load_lock:
         if time.time() < _failed_until:
-            raise LeaderboardUnavailable("The database did not answer")
+            raise DatabaseUnavailable("The database did not answer")
         now = now_ist()
         # Never show a cached board across the moment it locks or opens
         fresh = _cache and time.time() < _cache_until and _cache["locked"] == is_locked(now)
@@ -288,12 +258,12 @@ def get_board() -> dict:
             version = _cache_version
             try:
                 _cache = _load(now)
-            except LeaderboardUnavailable:
+            except DatabaseUnavailable:
                 raise
             except Exception as e:
                 print(f"[LEADERBOARD ERROR] Could not load: {type(e).__name__}", flush=True)
                 _failed_until = time.time() + RETRY_AFTER_SECONDS
-                raise LeaderboardUnavailable("The database did not answer") from e
+                raise DatabaseUnavailable("The database did not answer") from e
             # A win saved while loading may be missing from this copy
             _cache_until = time.time() + CACHE_SECONDS if version == _cache_version else 0.0
         return _cache
@@ -312,6 +282,7 @@ def public_board(player_key: Optional[str]) -> dict:
         "opens_at_hour": OPENS_AT_HOUR,
         "entries": [show(e) for e in board["entries"][:TOP_SIZE]],
         "monthly": [show(e) for e in board["monthly"]],
+        "champions": [show(e) for e in board["champions"]],
     }
 
 

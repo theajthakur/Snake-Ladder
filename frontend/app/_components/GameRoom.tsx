@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Home } from 'lucide-react'
+import { Home, Maximize } from 'lucide-react'
 import Board, { type BoardProps } from '@/app/_components/board/Board'
 import GameSettings from '@/app/_components/GameSettings'
 import SoundToggleButton from '@/app/_components/SoundToggleButton'
@@ -13,6 +13,8 @@ const TOOL = 'flex h-11 w-11 items-center justify-center rounded-lg border-0 bg-
 interface GameRoomProps {
   board: Omit<BoardProps, 'theme'>
   homeLabel: string
+  /** A wide panel and a full screen button, for a classroom */
+  bigScreen?: boolean
   onHome: () => void
   /** Reaction bubbles over the board */
   feed: React.ReactNode
@@ -22,8 +24,14 @@ interface GameRoomProps {
   children?: React.ReactNode
 }
 
+function toggleFullScreen() {
+  // Safari on iPhone has no full screen, and a browser may refuse it
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  else document.documentElement.requestFullscreen?.().catch(() => {})
+}
+
 /** The screen around a running game, in the player's chosen theme. Online and one-device games share it. */
-export default function GameRoom({ board, homeLabel, onHome, feed, panel, children }: GameRoomProps) {
+export default function GameRoom({ board, homeLabel, onHome, bigScreen, feed, panel, children }: GameRoomProps) {
   const [theme, setTheme] = useBoardTheme()
   return (
     <div style={roomStyle(theme)} className="flex h-dvh w-full flex-col overflow-hidden bg-secondary-900 wide:flex-row">
@@ -33,6 +41,11 @@ export default function GameRoom({ board, homeLabel, onHome, feed, panel, childr
             <Home size={18} strokeWidth={2.5} />
           </button>
           <SoundToggleButton className={TOOL} />
+          {bigScreen && (
+            <button type="button" onClick={toggleFullScreen} title="Full screen" aria-label="Full screen" className={TOOL}>
+              <Maximize size={18} strokeWidth={2.5} />
+            </button>
+          )}
           <GameSettings theme={theme} onThemeChange={setTheme} className={TOOL} />
         </div>
         {feed}
@@ -45,7 +58,7 @@ export default function GameRoom({ board, homeLabel, onHome, feed, panel, childr
           </div>
         </div>
       </div>
-      <div className="flex min-h-0 flex-[2] select-none flex-col gap-4 overflow-y-auto border-t border-secondary-800 bg-secondary-900 p-4 wide:w-80 wide:flex-none lg:gap-8 wide:border-l wide:border-t-0 lg:p-6">
+      <div className={`flex min-h-0 flex-[2] select-none flex-col gap-4 overflow-y-auto border-t border-secondary-800 bg-secondary-900 p-4 ${bigScreen ? 'wide:w-[34%]' : 'wide:w-80'} wide:flex-none lg:gap-8 wide:border-l wide:border-t-0 lg:p-6`}>
         {panel}
       </div>
       {children}

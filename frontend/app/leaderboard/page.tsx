@@ -22,7 +22,7 @@ export const metadata = pageMetadata({
 const FAQS: Faq[] = [
   {
     question: 'How do I get on the leaderboard?',
-    answer: 'Win a game in an [online room](/play/online) in as few turns as you can. Your best win of the day counts. Games against a bot or on one device don’t count, because your own browser rolls the dice there.',
+    answer: 'Win a game in an [online room](/play/online) in as few turns as you can. Your best win of the day counts. Games against the computer or on one device don’t count, because your own browser rolls the dice there.',
   },
   {
     question: 'How are turns counted?',
@@ -34,11 +34,11 @@ const FAQS: Faq[] = [
   },
   {
     question: 'How does the monthly leaderboard work?',
-    answer: 'The top 3 real players of each day qualify. The 20 with the fewest turns make the monthly list, with one place per player.',
+    answer: 'The top 3 players of each day qualify. The 20 with the fewest turns make the monthly list, with one place per player.',
   },
   {
-    question: 'Why are there bots on the list?',
-    answer: 'They give you a score to beat when few people have played. They are always marked as bots, and they can’t qualify for the monthly leaderboard.',
+    question: 'What does “Score to beat” mean?',
+    answer: 'That place is still open. Win in that many turns or fewer and it’s yours.',
   },
   {
     question: 'Can I remove my name?',

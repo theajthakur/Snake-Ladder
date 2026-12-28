@@ -6,7 +6,7 @@
  * Animation phases after dice settles:
  *  1. Marker steps cell-by-cell to raw position (180 ms/cell)
  *  2. If snake/ladder: pause → slide to resolved position
- *  3. Commit to gameState + nextTurn
+ *  3. Commit to gameState with finishRoll
  *
  * VisualState drives all visual overrides:
  *  'idle'     → tokens at gameState.positions
@@ -19,10 +19,8 @@ import {
   loadGameState,
   saveGameState,
   currentPlayer,
-  nextTurn,
-  movePlayer,
+  finishRoll,
   findWinner,
-  finishGame,
   createRematch,
   createBotGame,
   type GameState,
@@ -38,6 +36,7 @@ import PredictionPanel from '@/app/_components/PredictionPanel'
 import { soundManager } from '@/app/_utils/sound'
 import GamingButton from '@/app/_components/GamingButton'
 import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
+import ShareResult from '@/app/_components/ShareResult'
 import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
 import { trackEvent } from '@/lib/analytics'
 import { botReaction, thinkTime, type BotMoment } from '@/lib/bots'
@@ -52,6 +51,7 @@ const SLIDE_PAUSE_MS = 380   // pause at snake-head / ladder-bottom before slide
 const SLIDE_MS = 650   // travel time along a snake or ladder
 const SETTLE_MS = 220   // hold at final cell before committing state
 
+const turnCount = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 // ── Visual state ─────────────────────────────────────────────────────────────
@@ -69,7 +69,9 @@ export default function OfflinePlayPage() {
   const [visualState, setVisualState] = useState<VisualState>({ type: 'idle' })
   const [diceValue, setDiceValue] = useState<number>(1)
   const [diceRolling, setDiceRolling] = useState(false)
-  const [extraRoll, setExtraRoll] = useState(false)
+
+  // Set by a shared link, which starts a game at once
+  const [linkGame, setLinkGame] = useState<GameState | null>(null)
 
   // Stable refs so async closures read current values without stale captures
   const gsRef = useRef<GameState | null>(null)
@@ -81,10 +83,16 @@ export default function OfflinePlayPage() {
   // ── Load ──────────────────────────────────────────────────────────────────
   // A layout effect, so players coming from the menu never see the setup form flash by
   useLayoutEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.has('play')) {
+      const beat = Number(params.get('beat'))
+      setLinkGame({ ...createBotGame(), ...(Number.isInteger(beat) && beat > 0 && beat < 1000 && { beat }) })
+      return
+    }
     const s = loadGameState()
     if (!s) return
     // Opened to set up a new game: offer the saved one instead of jumping into it
-    if (new URLSearchParams(window.location.search).has('setup')) {
+    if (params.has('setup')) {
       if (!findWinner(s)) setSavedGame(s)
     } else setGameState(s)
   }, [])
@@ -154,13 +162,10 @@ export default function OfflinePlayPage() {
       : () => Math.floor(Math.random() * 6) + 1
     const diceVal = Math.min(6, Math.max(1, Math.round(picker()))) as 1 | 2 | 3 | 4 | 5 | 6
 
-    // A 6 gives another roll, so the turn stays with the same player
-    const goesAgain = diceVal === 6
-    const endRoll = (s: GameState) => goesAgain ? s : nextTurn(s)
+    const endRoll = (toCell: number) => setGameState((s) => s ? finishRoll(s, player.id, diceVal, toCell) : s)
 
     setDiceValue(diceVal)
     setDiceRolling(false)
-    setExtraRoll(goesAgain)
 
     // Settle animation (200ms ease-out)
     await wait(200)
@@ -169,7 +174,7 @@ export default function OfflinePlayPage() {
     if (pos === 0) {
       if (diceVal !== 6) {
         await wait(500)
-        setGameState((s) => s ? nextTurn(s) : s)
+        endRoll(0)
         setBusy(false)
         return
       }
@@ -178,7 +183,7 @@ export default function OfflinePlayPage() {
       setVisualState({ type: 'stepping', playerId: player.id, pos: 1 })
       await wait(500)
       setVisualState({ type: 'idle' })
-      setGameState((s) => s ? endRoll(movePlayer(s, player.id, 1)) : s)
+      endRoll(1)
       setBusy(false)
       return
     }
@@ -187,7 +192,7 @@ export default function OfflinePlayPage() {
     const raw = pos + diceVal
     if (raw > 100) {
       await wait(400)
-      setGameState((s) => s ? endRoll(s) : s)
+      endRoll(pos)
       setBusy(false)
       return
     }
@@ -230,16 +235,13 @@ export default function OfflinePlayPage() {
         recordResult(!player.bot)
         notifyBot(player.bot ? 'won' : 'lost')
       }
-      setGameState((s) => s ? finishGame(s, player.id) : s)
       trackEvent('game_finished', {
         mode: againstComputer ? 'computer' : 'offline',
         players: state.players.length,
         ...(againstComputer && { result: player.bot ? 'lost' as const : 'won' as const }),
       })
-    } else {
-      setGameState((s) => s ? endRoll(movePlayer(s, player.id, resolved)) : s)
     }
-
+    endRoll(resolved)
     setBusy(false)
   }, [notifyBot])   // stable: reads state via refs
 
@@ -270,10 +272,15 @@ export default function OfflinePlayPage() {
     botTimersRef.current.forEach(clearTimeout)
     botTimersRef.current.clear()
     setDiceValue(1)
-    setExtraRoll(false)
     openGame(next)
     notifyBot('start')
   }
+
+  const startNextRef = useRef(startNext)
+  useEffect(() => { startNextRef.current = startNext })
+  useEffect(() => {
+    if (linkGame) startNextRef.current(linkGame)
+  }, [linkGame])
 
   const handleRematch = () => {
     if (!gameState) return
@@ -284,10 +291,26 @@ export default function OfflinePlayPage() {
   const hasBot = !!gameState?.players.some((p) => p.bot)
 
   // ── Render guards ─────────────────────────────────────────────────────────
+  // A shared link is about to start its game
+  if (!gameState && linkGame) return null
   if (!gameState) return <OfflineLobby onStart={startNext} onContinue={savedGame ? () => openGame(savedGame) : undefined} />
 
   const active = currentPlayer(gameState)
   const isLocked = gameState.positions[active.id] === 0
+
+  const winnerTurns = winner && gameState.turns[winner.id]
+  const { beat } = gameState
+  const resultLine = !winnerTurns ? null
+    : !beat || winner.bot ? `${hasBot && !winner.bot ? 'You' : winner.name} won in ${turnCount(winnerTurns)}.`
+      : winnerTurns < beat ? `You won in ${turnCount(winnerTurns)} and beat your friend’s ${beat}!`
+        : winnerTurns === beat ? `You won in ${turnCount(winnerTurns)}, exactly like your friend.`
+          : `You won in ${turnCount(winnerTurns)}. Your friend needed ${beat}.`
+  const shareText = !winnerTurns || winner.bot
+    ? { text: 'I just lost to a bot at Snake & Ladder. Can you do better?', path: '/play/offline?play=1' }
+    : {
+        text: `${hasBot ? 'I' : winner.name} won Snake & Ladder in ${turnCount(winnerTurns)}. Can you beat that?`,
+        path: `/play/offline?play=1&beat=${winnerTurns}`,
+      }
 
   // Calculate predictions for the current player in range [1, 6]
   const currentPos = gameState.positions[active.id]
@@ -329,6 +352,7 @@ export default function OfflinePlayPage() {
   return (
     <GameRoom
       homeLabel="Home"
+      bigScreen={gameState.bigScreen}
       onHome={() => router.push('/')}
       board={{
         positions: displayPositions,
@@ -342,7 +366,12 @@ export default function OfflinePlayPage() {
         <div className="w-full flex-1 grid grid-cols-2 grid-rows-[auto_1fr] lg:flex lg:flex-col gap-x-5 gap-y-4 lg:gap-10">
           {/* Player list (Top Right on mobile, Top on desktop) */}
           <div className="col-start-2 row-start-1 lg:order-1 lg:col-start-auto lg:row-start-auto">
-            <PlayerPanel players={gameState.players} currentPlayerId={active.id} />
+            <PlayerPanel players={gameState.players} currentPlayerId={active.id} big={gameState.bigScreen} />
+            {gameState.beat && !winner && (
+              <p className="mt-3 px-2 text-sm text-secondary-300 lg:text-base">
+                Your friend won in {gameState.beat} turns. You’re on turn {(gameState.turns[0] ?? 0) + (gameState.extraRoll || active.bot ? 0 : 1)}.
+              </p>
+            )}
           </div>
 
           {/* Dice thrower (Left on mobile, Middle on desktop) */}
@@ -353,7 +382,8 @@ export default function OfflinePlayPage() {
                 value={diceValue}
                 rolling={diceRolling}
                 onRoll={handleRoll}
-                extraRoll={extraRoll}
+                big={gameState.bigScreen}
+                extraRoll={busy ? !diceRolling && diceValue === 6 : gameState.extraRoll}
                 disabled={busy || !!active.bot}
               />
             </div>
@@ -362,7 +392,7 @@ export default function OfflinePlayPage() {
           {/* Predictions (Bottom Right on mobile, Bottom on desktop) */}
           {!winner && (
             <div className="col-start-2 row-start-2 lg:order-3 lg:col-start-auto lg:row-start-auto">
-              <PredictionPanel predictions={predictions} />
+              <PredictionPanel predictions={predictions} big={gameState.bigScreen} />
             </div>
           )}
         </div>
@@ -375,6 +405,7 @@ export default function OfflinePlayPage() {
           <h2 className="text-3xl font-bold text-center font-game">
             {hasBot && !winner.bot ? 'You win!' : `${winner.name} wins!`}
           </h2>
+          {resultLine && <p className="max-w-sm text-lg text-secondary-100">{resultLine}</p>}
           {gameState.players.length > 1 && (
             <ScoreLine players={gameState.players.map((p) => ({ name: p.name, wins: gameState.wins[p.id] ?? 0 }))} />
           )}
@@ -383,6 +414,7 @@ export default function OfflinePlayPage() {
             <GamingButton onClick={handleRematch} size="xl" className="w-full">
               Rematch
             </GamingButton>
+            {!gameState.bigScreen && <ShareResult {...shareText} mode={hasBot ? 'computer' : 'offline'} />}
             {hasBot && (
               <GamingButton onClick={() => startNext(createBotGame())} theme="secondary" className="w-full">
                 New opponent

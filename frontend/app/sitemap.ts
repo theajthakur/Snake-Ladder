@@ -17,7 +17,7 @@ function leaderboardUpdated(): string {
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    ...['', '/play/online', '/play/offline', '/printable-snake-and-ladder-board'].map((path) => ({ url: `${SITE_URL}${path}`, lastModified: GAME_PAGES_UPDATED })),
+    ...['', '/play/online', '/play/offline', '/play/daily', '/classroom', '/saanp-seedhi', '/printable-snake-and-ladder-board'].map((path) => ({ url: `${SITE_URL}${path}`, lastModified: GAME_PAGES_UPDATED })),
     { url: `${SITE_URL}/leaderboard`, lastModified: leaderboardUpdated() },
     ...Object.values(infoPages).map((page) => ({ url: `${SITE_URL}/${page.slug}`, lastModified: page.updated })),
     { url: `${SITE_URL}/blog`, lastModified: allBlogPosts.map((p) => p.updatedDate).sort().at(-1) },
