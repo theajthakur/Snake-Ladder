@@ -48,7 +48,7 @@ export function CookieSettingsButton({ className }: { className?: string }) {
 }
 
 const EQUAL =
-  'min-h-11 flex-1 cursor-pointer rounded-lg border border-ink bg-white px-5 text-sm font-bold text-ink hover:bg-secondary-50'
+  'min-h-11 flex-1 cursor-pointer rounded-lg border border-ink bg-panel px-5 text-sm font-bold text-ink hover:bg-line'
 
 function Choice({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -99,7 +99,7 @@ export default function ConsentDialog() {
     <div
       role="dialog"
       aria-label="Cookie choices"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white px-5 py-4 text-ink print:hidden sm:px-10 lg:px-16"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-panel px-5 py-4 text-ink print:hidden sm:px-10 lg:px-16"
     >
       {choosing && (
         <div className="mb-5 grid gap-4 border-b border-line pb-5 md:grid-cols-3 md:gap-8">

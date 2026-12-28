@@ -40,8 +40,8 @@ function randomBoard(): Jumps {
   }
 }
 
-const BUTTON = 'min-h-12 cursor-pointer rounded-lg border border-ink-muted bg-white px-5 text-base font-bold text-ink hover:bg-secondary-50'
-const INPUT = 'mt-2 block min-h-12 w-full rounded-lg border border-ink-muted bg-white px-3 text-base'
+const BUTTON = 'min-h-12 cursor-pointer rounded-lg border border-ink-muted bg-panel px-5 text-base font-bold text-ink hover:bg-line'
+const INPUT = 'mt-2 block min-h-12 w-full rounded-lg border border-ink-muted bg-panel px-3 text-base'
 
 export default function BoardMaker() {
   const [jumps, setJumps] = useState<Jumps>(OUR_BOARD)

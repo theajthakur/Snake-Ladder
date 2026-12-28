@@ -14,7 +14,6 @@
   --color-board-400: #ffcb45;
   --color-board-500: #f7b916;
 
-  --color-secondary-50: #f3f6f9;
   --color-secondary-100: #ffffff;
   --color-secondary-200: #e3e9f0;
   --color-secondary-300: #c8d2de;
@@ -29,16 +28,28 @@
   --color-accent-400: #7fd69b;
   --color-accent-500: #46b86b;
 
-  /* Text and links on white pages */
-  --color-ink: #1a2b3d;
-  --color-ink-muted: #4a5d72;
-  --color-link: #1a5da6;
-  --color-line: #d8e0e8;
+  /* Reading pages. Print has its own values at the end of this file. */
+  --color-page: #122132;
+  --color-panel: #192b3f;
+  --color-ink: #f0f4f8;
+  --color-ink-muted: #b9c5d2;
+  --color-link: #ffcb45;
+  --color-line: #30455b;
 }
 
 @theme inline {
   --font-sans: var(--font-text-face), ui-sans-serif, system-ui, sans-serif;
   --font-game: var(--font-game-face, var(--font-text-face)), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Dark scrollbars and form controls */
+html {
+  color-scheme: dark;
+}
+
+/* Without this, browsers paint a white box behind see-through ads */
+iframe {
+  color-scheme: light;
 }
 
 body {
@@ -51,10 +62,6 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-board-500);
   outline-offset: 2px;
-}
-
-.reading-page :focus-visible {
-  outline-color: var(--color-link);
 }
 
 /* The game has its own cursor. CursorManager adds cursor-moving while the mouse moves. */
@@ -86,5 +93,13 @@ body {
 
 @media print {
   @page { margin: 12mm; }
-  html, body { background: #fff; }
+  :root {
+    --color-page: #fff;
+    --color-panel: #fff;
+    --color-ink: #1a2b3d;
+    --color-ink-muted: #4a5d72;
+    --color-link: #1a5da6;
+    --color-line: #d8e0e8;
+  }
+  html, body { background: #fff; color-scheme: light; }
 }
