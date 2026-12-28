@@ -48,11 +48,12 @@ const SMALL_LINK = 'text-secondary-400 no-underline hover:text-board-400'
 /** The footer of every page except a running game. */
 export default function SiteFooter() {
   return (
-    <footer className="w-full bg-secondary-950 px-5 py-14 text-secondary-300 print:hidden sm:px-10 lg:px-16">
-      <div className="grid gap-x-8 gap-y-12 md:grid-cols-3">
-        <nav aria-label="Site" className="grid grid-cols-2 gap-x-8 md:col-span-2">
+    <footer className="w-full bg-secondary-950 px-5 py-14 text-secondary-300 print:hidden sm:px-10 lg:px-16 lg:py-12">
+      {/* On a large screen the video stands beside the links and the bottom line */}
+      <div className="mx-auto grid max-w-7xl gap-x-8 gap-y-12 md:grid-cols-3 lg:grid-cols-[1fr_auto] lg:gap-x-8 lg:gap-y-8 xl:gap-x-16">
+        <nav aria-label="Site" className="grid grid-cols-2 gap-x-8 md:col-span-2 lg:col-span-1 lg:gap-x-4 xl:gap-x-8">
           {[LINK_GROUPS.slice(0, 2), LINK_GROUPS.slice(2)].map((groups) => (
-            <div key={groups[0].title} className="space-y-12">
+            <div key={groups[0].title} className="space-y-12 lg:grid lg:grid-cols-2 lg:gap-x-4 lg:space-y-0 xl:gap-x-8">
               {groups.map((group) => (
                 <div key={group.title}>
                   <p className="mb-4 text-base font-bold text-secondary-100">{group.title}</p>
@@ -68,16 +69,16 @@ export default function SiteFooter() {
             </div>
           ))}
         </nav>
-        <FooterVideo className="md:flex md:justify-end" />
-      </div>
-      <div className="mt-14 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-secondary-800 pt-8 text-sm text-secondary-400">
-        <span>© {new Date().getFullYear()} Snake &amp; Ladder Online</span>
-        <span className="flex gap-8">
-          <CookieSettingsButton className={`cursor-pointer border-0 bg-transparent p-0 text-sm ${SMALL_LINK}`} />
-          <a href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game" rel="noreferrer" className={SMALL_LINK}>
-            Peerlist
-          </a>
-        </span>
+        <FooterVideo className="md:flex md:justify-end lg:row-span-2" />
+        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-secondary-800 pt-8 text-sm text-secondary-400 md:col-span-3 lg:col-span-1 lg:self-end lg:pt-6">
+          <span>© {new Date().getFullYear()} Snake &amp; Ladder Online</span>
+          <span className="flex gap-8">
+            <CookieSettingsButton className={`cursor-pointer border-0 bg-transparent p-0 text-sm ${SMALL_LINK}`} />
+            <a href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game" rel="noreferrer" className={SMALL_LINK}>
+              Peerlist
+            </a>
+          </span>
+        </div>
       </div>
     </footer>
   )

@@ -43,8 +43,7 @@ export default function FooterVideo({ className = '' }: { className?: string }) 
 
   return (
     <div className={className}>
-      <div className="hidden w-full max-w-60 md:block">
-        <p className="mb-4 text-base font-bold text-secondary-100">See how it plays</p>
+      <div className="hidden w-full max-w-60 md:block lg:w-44 xl:w-52">
         {playing ? <PromoVideo focus /> : (
           <button
             type="button"
