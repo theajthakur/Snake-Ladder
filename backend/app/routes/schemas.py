@@ -150,9 +150,8 @@ class OpenRoomInfo(BaseModel):
 
 class LeaderboardEntry(BaseModel):
     rank: int = Field(..., description="Place on the board, from 1")
-    name: str = Field(..., description="Nickname", examples=["VijayAlpha"])
+    name: Optional[str] = Field(None, description="Nickname, or nothing for an open place with a score to beat", examples=["VijayAlpha"])
     turns: int = Field(..., description="Turns taken to win", examples=[28])
-    bot: bool = Field(..., description="True for the bots that fill the board. The interface must show this.")
     is_you: bool = Field(False, description="Whether this is the player who asked")
 
 class MonthlyEntry(BaseModel):
@@ -169,6 +168,8 @@ class LeaderboardResponse(BaseModel):
     entries: list[LeaderboardEntry] = Field(..., description="The 20 fastest wins of the day")
     month: date = Field(..., description="First day of the month shown in the monthly board")
     monthly: list[MonthlyEntry] = Field(..., description="The best of the daily winners this month")
+    last_month: date = Field(..., description="First day of the month before")
+    champions: list[MonthlyEntry] = Field(..., description="The top 3 of the month before")
 
 class GameResultResponse(BaseModel):
     counted: bool = Field(..., description="Whether this win was saved for the leaderboard")
@@ -178,3 +179,25 @@ class GameResultResponse(BaseModel):
     best_turns: Optional[int] = Field(None, description="Your fastest win today")
     first_turns: Optional[int] = Field(None, description="Turns of the first place today")
     last_turns: Optional[int] = Field(None, description="Turns of the last place in the top 20")
+
+class ChallengeMove(BaseModel):
+    value: int = Field(..., description="The value rolled (1 to 6)")
+    from_position: int = Field(..., description="Position before the roll")
+    to_position: int = Field(..., description="Position after the roll, including any snake or ladder")
+
+class ChallengeResponse(BaseModel):
+    day: date = Field(..., description="The day of this challenge, in India")
+    min_guess: int = Field(..., description="Fewest turns a challenge game can take")
+    max_guess: int = Field(..., description="Most turns a challenge game can take")
+    guess: Optional[int] = Field(None, description="Your guess, once you have made it")
+    turns: Optional[int] = Field(None, description="How many turns the game takes. Only sent after your guess.")
+    rolls: Optional[list[ChallengeMove]] = Field(None, description="The whole game. Only sent after your guess.")
+    closer_than: Optional[int] = Field(None, description="Percentage of today's other players whose guess was further off")
+    streak: int = Field(..., description="Days in a row you have played")
+    best_streak: int = Field(..., description="Your longest streak")
+    played: int = Field(..., description="Challenges you have played")
+    token: Optional[str] = Field(None, description="Your secret, sent once after your first guess")
+
+class ChallengeGuessRequestBody(BaseModel):
+    guess: int = Field(..., description="How many turns you think the game takes", ge=8, le=30)
+    token: Optional[str] = Field(None, description="The secret from your first guess", max_length=128)

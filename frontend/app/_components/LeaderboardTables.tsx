@@ -12,10 +12,9 @@ const TD = 'border-t border-line py-3'
 
 interface Row {
   rank: number
-  name: string
+  name: string | null
   turns: number
   is_you: boolean
-  bot?: boolean
   day?: string
 }
 
@@ -37,7 +36,7 @@ function ScoreTable({ caption, rows }: { caption: string; rows: Row[] }) {
           <tr key={row.rank} className={row.is_you ? 'font-bold text-link' : undefined}>
             <td className={`${TD} tabular-nums`}>{row.rank}</td>
             <td className={`${TD} break-words pr-3`}>
-              {row.name}
+              {row.name ?? <span className="text-ink-muted">Score to beat</span>}
               {row.is_you && ' (you)'}
             </td>
             {withDay && <td className={`${TD} whitespace-nowrap pr-3 text-ink-muted`}>{row.day && formatDate(row.day, { day: 'numeric', month: 'short' })}</td>}
@@ -87,6 +86,13 @@ export default function LeaderboardTables({ initial }: { initial: Leaderboard | 
         {board.monthly.length > 0
           ? <ScoreTable caption={`Best daily winners of ${month}`} rows={board.monthly} />
           : <p className="border-t border-line pt-4 text-lg">Nobody has qualified yet. Win an online game today and be the first.</p>}
+        {/* Missing while an older server is still running */}
+        {board.champions?.length > 0 && (
+          <>
+            <h3 className="mb-6 mt-14 text-xl font-bold">Winners of {formatDate(board.last_month, { month: 'long', year: 'numeric' })}</h3>
+            <ScoreTable caption="Winners of the month before" rows={board.champions} />
+          </>
+        )}
       </section>
     </div>
   )

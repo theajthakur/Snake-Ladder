@@ -298,7 +298,13 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'The leaderboard',
         paragraphs: [
           'When you win an online game, we save your nickname, your number of turns, the number of players, the time, and a random ID from your browser. The ID gives you one place on the [leaderboard](/leaderboard) and is never shown to anyone.',
-          'Your nickname and turns can appear there in public. We delete daily results after about 35 days, and the results of daily winners after about 400 days. To remove your name sooner, [contact us](/contact).',
+          'Your nickname and turns can appear there in public. We delete each month’s daily results on the 6th of the next month. The final top 20 of the month stay as a record. To remove your name, [contact us](/contact).',
+        ],
+      },
+      {
+        heading: 'The daily challenge',
+        paragraphs: [
+          'When you play the [daily challenge](/play/daily), we save your guess, your streak and a scrambled copy of a secret key from your browser. There is no name in it. Guesses are deleted on the 6th of the next month, and your streak after about 400 days without playing.',
         ],
       },
       {
@@ -310,6 +316,7 @@ export const infoPages: Record<string, InfoPage> = {
           'your room code, player ID and a private key that proves the seat is yours',
           'your wins and streaks',
           'a random ID for the leaderboard',
+          'the secret key and streak of your daily challenge',
         ],
         listType: 'unordered',
         after: ['You can remove all of this by clearing the site data in your browser.'],
@@ -443,6 +450,10 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'December 2026',
         paragraphs: [],
         listItems: [
+          'A [daily challenge](/play/daily) with streaks.',
+          'A button to challenge a friend after every game.',
+          'A big screen layout with team names for [classrooms](/classroom).',
+          'A page about [Saanp Seedhi in Hindi](/saanp-seedhi).',
           'A daily and a monthly [leaderboard](/leaderboard) for online games.',
           'A 6 now gives you another roll, in every kind of game.',
           'Play now finds a waiting player, or starts a game with a bot.',

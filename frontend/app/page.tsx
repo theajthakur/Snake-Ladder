@@ -95,8 +95,8 @@ const MORE = [
   {
     title: 'For students and classrooms',
     text: 'A simple way to practise counting, adding and taking turns. It opens on an interactive whiteboard with no accounts.',
-    href: '/blog/teaching-kids-math-with-dice',
-    link: 'Activities for each age',
+    href: '/classroom',
+    link: 'Set up a class game',
   },
   {
     title: 'Older than it looks',
@@ -129,7 +129,7 @@ const FAQS = [
   },
   {
     question: 'Is Snakes and Ladders the same game?',
-    answer: 'Yes. Snake and Ladder, Snakes and Ladders and Saanp Seedhi are names for the same game. Chutes and Ladders is the American version.',
+    answer: 'Yes. Snake and Ladder, Snakes and Ladders and [Saanp Seedhi](/saanp-seedhi) are names for the same game. Chutes and Ladders is the American version.',
   },
 ]
 

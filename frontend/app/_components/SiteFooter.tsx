@@ -10,7 +10,9 @@ const LINK_GROUPS = [
       ['/', 'Home'],
       ['/play/online', 'With friends online'],
       ['/play/offline', 'On one device'],
+      ['/play/daily', 'Daily challenge'],
       ['/leaderboard', 'Leaderboard'],
+      ['/classroom', 'In the classroom'],
       ['/printable-snake-and-ladder-board', 'Print a board'],
     ],
   },
@@ -20,6 +22,7 @@ const LINK_GROUPS = [
       ['/how-to-play', 'Rules'],
       ['/multiplayer-guide', 'Online game guide'],
       ['/faq', 'Questions and answers'],
+      ['/saanp-seedhi', 'सांप सीढ़ी (हिंदी)'],
     ],
   },
   {

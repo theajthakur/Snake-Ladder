@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import DailyLink from './DailyLink'
 import GamingButton, { buttonClass } from './GamingButton'
 import { createBotGame, saveGameState } from '@/app/_store/gameStore'
 import { trackEvent } from '@/lib/analytics'
@@ -36,12 +37,13 @@ export default function PlayButtons() {
       <GamingButton onClick={handlePlayNow} disabled={loading} size="xl" className="w-full">
         {loading ? 'Finding a game...' : 'Play now'}
       </GamingButton>
-      <p className="mt-3 text-base text-secondary-400">You meet a waiting player, or a bot if nobody is there.</p>
+      <p className="mt-3 text-base text-secondary-400">The game starts right away.</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link href="/play/online" className={buttonClass('secondary')}>Play with friends</Link>
         {/* setup=1 opens the setup form even if an unfinished game is saved */}
         <Link href="/play/offline?setup=1" rel="nofollow" className={buttonClass('secondary')}>Share one device</Link>
       </div>
+      <DailyLink />
     </div>
   )
 }

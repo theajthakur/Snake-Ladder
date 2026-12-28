@@ -32,6 +32,7 @@ import PlayerPanel from '@/app/_components/PlayerPanel'
 import DiceRoller from '@/app/_components/DiceRoller'
 import PredictionPanel from '@/app/_components/PredictionPanel'
 import { soundManager } from '@/app/_utils/sound'
+import { SLIDE_MS, useRollAnimation, wait } from '@/app/_utils/useRollAnimation'
 import GamingButton from '@/app/_components/GamingButton'
 import InviteShare from '@/app/_components/InviteShare'
 import LobbyShell from '@/app/_components/LobbyShell'
@@ -40,24 +41,14 @@ import PlayerToken from '@/app/_components/PlayerToken'
 import { ErrorNote, FIELD, LABEL } from '@/app/_components/FormControls'
 import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
 import LeaderboardResult from '@/app/_components/LeaderboardResult'
+import ShareResult from '@/app/_components/ShareResult'
 import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
 import { AlertTriangle, Trophy } from 'lucide-react'
 
 
-const STEP_MS = 180
-const SLIDE_PAUSE_MS = 380
-const SLIDE_MS = 650   // travel time along a snake or ladder
-const SETTLE_MS = 220
 // Further behind than this (say, a sleeping tab) and we jump straight to the current board
 const MAX_REPLAYED_ROLLS = 4
 const POLL_MS = 1200
-
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
-
-type VisualState =
-  | { type: 'idle' }
-  | { type: 'stepping'; playerId: string; pos: number }
-  | { type: 'sliding'; playerId: string; toCell: number }
 
 function withPosition(state: GameState, playerId: string, position: number): GameState {
   const player = state.player_statuses[playerId]
@@ -100,7 +91,7 @@ function OnlinePlayContent() {
   const [rematchAsked, setRematchAsked] = useState(false)
   const [loserQuote, setLoserQuote] = useState<string>('')
   const [busy, setBusy] = useState(false)
-  const [visualState, setVisualState] = useState<VisualState>({ type: 'idle' })
+  const { visualState, animateRoll, clearVisual } = useRollAnimation()
 
   const [onlineName, setOnlineName] = useState(randomNickname)
   // Room code from a friend's link: ask for a name and nothing else
@@ -156,32 +147,6 @@ function OnlinePlayContent() {
   useEffect(() => {
     if (boardOpen) soundManager.preload()
   }, [boardOpen])
-
-  /** Plays one roll on the board: step cell by cell, then slide on a snake or ladder. */
-  const animateRoll = useCallback(async (pid: string, oldPos: number, rollVal: number, targetPos: number) => {
-    if (targetPos !== oldPos) {
-      if (oldPos === 0) {
-        soundManager.play('firstSix')
-        setVisualState({ type: 'stepping', playerId: pid, pos: 1 })
-        await wait(500)
-      } else {
-        const rawDest = oldPos + rollVal
-        for (let p = oldPos + 1; p <= rawDest; p++) {
-          setVisualState({ type: 'stepping', playerId: pid, pos: p })
-          soundManager.play('step')
-          await wait(STEP_MS)
-        }
-
-        if (targetPos !== rawDest) {
-          await wait(SLIDE_PAUSE_MS)
-          soundManager.play(targetPos > rawDest ? 'ladder' : 'snake')
-          setVisualState({ type: 'sliding', playerId: pid, toCell: targetPos })
-          await wait(SLIDE_MS)
-        }
-      }
-    }
-    await wait(SETTLE_MS)
-  }, [])
 
   /** Shows reactions from the others that arrived since the last poll. */
   const showNewReactions = useCallback((game: GameState) => {
@@ -267,7 +232,7 @@ function OnlinePlayContent() {
             await animateRoll(roll.player_id, roll.from_position, roll.value, roll.to_position)
             if (stopped) return
             setGameState((s) => s ? withPosition(s, roll.player_id, roll.to_position) : s)
-            setVisualState({ type: 'idle' })
+            clearVisual()
           }
         }
 
@@ -297,7 +262,7 @@ function OnlinePlayContent() {
       stopped = true
       clearInterval(interval)
     }
-  }, [gameId, playerId, token, animateRoll, reportFinish, showNewReactions])
+  }, [gameId, playerId, token, animateRoll, clearVisual, reportFinish, showNewReactions])
 
   // Count each round once, when it starts or is first opened
   const started = gameState?.game_started ?? false
@@ -450,7 +415,7 @@ function OnlinePlayContent() {
 
       const oldPos = gameState.player_statuses[playerId]?.position ?? 0
       await animateRoll(playerId, oldPos, rollVal, targetPos)
-      setVisualState({ type: 'idle' })
+      clearVisual()
 
       // Settle turn and position locally so indicator updates gracefully
       setGameState((s) => {
@@ -482,7 +447,7 @@ function OnlinePlayContent() {
       busyRef.current = false // Sync set
       setBusy(false)
     }
-  }, [gameId, playerId, token, gameState, animateRoll, reportFinish])
+  }, [gameId, playerId, token, gameState, animateRoll, clearVisual, reportFinish])
 
   // Opened from a friend's invite link
   if (invitedTo && !playerId) {
@@ -587,6 +552,19 @@ function OnlinePlayContent() {
   const rematchOver = expired || staying.length < 2
   const squaresAway = 100 - currentPos
   const wonByOthersLeaving = !!gameState.winner && gameState.player_statuses[gameState.winner]?.position !== 100
+
+  const winnerTurns = gameState.winner ? gameState.player_statuses[gameState.winner]?.turn_count : 0
+  const shareText = winner === 'You' && winnerTurns && !wonByOthersLeaving
+    ? {
+        text: `I won Snake & Ladder in ${winnerTurns} ${winnerTurns === 1 ? 'turn' : 'turns'}. Can you beat that?`,
+        path: `/play/offline?play=1&beat=${winnerTurns}`,
+      }
+    : {
+        text: !wonByOthersLeaving && squaresAway > 0 && squaresAway <= 20
+          ? `I was ${squaresAway} ${squaresAway === 1 ? 'square' : 'squares'} from winning at Snake & Ladder. Can you do better?`
+          : 'I just played Snake & Ladder. Fancy a game?',
+        path: '/play/offline?play=1',
+      }
 
   // Format data for standard UI components
   const formatPlayers = Object.keys(gameState.player_statuses).map((pid, idx) => {
@@ -767,6 +745,7 @@ function OnlinePlayContent() {
                 <ReactionBar onReact={handleReact} />
               </>
             )}
+            <ShareResult {...shareText} mode="online" />
             <GamingButton onClick={handleHomeAfterGame} theme="secondary" className="w-full">
               Home
             </GamingButton>

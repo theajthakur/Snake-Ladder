@@ -23,6 +23,14 @@ export interface GameState {
   wins: Record<number, number>
   /** Everyone starts on cell 1 instead of needing a 6 to enter */
   quickStart: boolean
+  /** playerId → turns taken since entering the board. Extra rolls after a 6 belong to the same turn. */
+  turns: Record<number, number>
+  /** The next roll is an extra one after a 6 */
+  extraRoll: boolean
+  /** Turns a friend needed, from a shared link */
+  beat?: number
+  /** Large names and dice, for a classroom screen */
+  bigScreen?: boolean
 }
 
 const KEY = 'snl_game_state'
@@ -40,8 +48,8 @@ export function loadGameState(): GameState | null {
   if (!raw) return null
   try {
     const saved = JSON.parse(raw)
-    // Games saved before rematches and quick start existed lack these
-    return { wins: {}, quickStart: false, ...saved } as GameState
+    // Games saved by an older version lack these
+    return { wins: {}, quickStart: false, turns: {}, extraRoll: false, ...saved } as GameState
   } catch {
     return null
   }
@@ -66,6 +74,8 @@ export function createNewGame(players: GamePlayer[], quickStart: boolean): GameS
     positions: startPositions(players, quickStart),
     wins: {},
     quickStart,
+    turns: {},
+    extraRoll: false,
   }
 }
 
@@ -85,6 +95,8 @@ export function createRematch(state: GameState): GameState {
     ...state,
     currentPlayerIndex: (winnerIndex + 1) % state.players.length,
     positions: startPositions(state.players, state.quickStart),
+    turns: {},
+    extraRoll: false,
   }
 }
 
@@ -102,31 +114,17 @@ export function findWinner(state: GameState): GamePlayer | undefined {
   return state.players.find((p) => state.positions[p.id] === 100)
 }
 
-/** Advance to the next player's turn (immutable). */
-export function nextTurn(state: GameState): GameState {
-  return {
-    ...state,
-    currentPlayerIndex:
-      (state.currentPlayerIndex + 1) % state.players.length,
-  }
-}
-
-/** Put the winner on cell 100 and add to their score (immutable). */
-export function finishGame(state: GameState, winnerId: number): GameState {
-  return {
-    ...movePlayer(state, winnerId, 100),
-    wins: { ...state.wins, [winnerId]: (state.wins[winnerId] ?? 0) + 1 },
-  }
-}
-
-/** Move a player to a new cell (immutable). */
-export function movePlayer(
-  state: GameState,
-  playerId: number,
-  toCell: number,
-): GameState {
+/** Ends a roll: moves the player, counts the turn, and passes it on unless the roll was a 6 (immutable). */
+export function finishRoll(state: GameState, playerId: number, value: number, toCell: number): GameState {
+  const isNewTurn = !state.extraRoll && toCell > 0
+  const won = toCell === 100
+  const goesAgain = value === 6 && !won
   return {
     ...state,
     positions: { ...state.positions, [playerId]: toCell },
+    turns: { ...state.turns, [playerId]: (state.turns[playerId] ?? 0) + (isNewTurn ? 1 : 0) },
+    wins: won ? { ...state.wins, [playerId]: (state.wins[playerId] ?? 0) + 1 } : state.wins,
+    extraRoll: goesAgain,
+    currentPlayerIndex: goesAgain || won ? state.currentPlayerIndex : (state.currentPlayerIndex + 1) % state.players.length,
   }
 }

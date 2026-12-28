@@ -111,7 +111,11 @@ export interface DiceRollerProps {
   onRoll: () => void
   /** The current player rolled a 6 and goes again */
   extraRoll?: boolean
+  /** Shown while the dice can't be tapped */
+  waitText?: string
   disabled?: boolean
+  /** Readable from the back of a classroom */
+  big?: boolean
 }
 
 export default function DiceRoller({
@@ -120,10 +124,13 @@ export default function DiceRoller({
   rolling,
   onRoll,
   extraRoll = false,
+  waitText = 'Wait for your turn',
   disabled = false,
+  big = false,
 }: DiceRollerProps) {
   const config     = PLAYERS[currentPlayer.id]
   const isDisabled = rolling || disabled
+  const size       = big ? 180 : 100
 
   // Space-bar listener
   useEffect(() => {
@@ -141,7 +148,7 @@ export default function DiceRoller({
 
   return (
     <div className="flex w-full flex-col items-center gap-3 text-center">
-      <p className="max-w-full truncate text-base font-bold" style={{ color: config.color }}>{currentPlayer.name}</p>
+      <p className={`max-w-full truncate font-bold ${big ? 'text-2xl lg:text-4xl' : 'text-base'}`} style={{ color: config.color }}>{currentPlayer.name}</p>
       <button
         id="roll-dice-btn"
         type="button"
@@ -151,13 +158,13 @@ export default function DiceRoller({
         className="rounded-[18%] border-0 bg-transparent p-0 transition-transform enabled:cursor-pointer enabled:hover:scale-105 enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {rolling ? (
-          <RollingOverlay color={config.color} size={100} />
+          <RollingOverlay color={config.color} size={size} />
         ) : (
-          <Face face={Math.min(6, Math.max(1, value || 1))} color={config.color} size={100} />
+          <Face face={Math.min(6, Math.max(1, value || 1))} color={config.color} size={size} />
         )}
       </button>
-      <p className="text-sm text-secondary-400">
-        {rolling ? 'Rolling...' : disabled ? (extraRoll ? 'A 6 means another roll' : 'Wait for your turn') : extraRoll ? 'You rolled a 6. Roll again!' : (
+      <p className={`text-secondary-400 ${big ? 'text-lg lg:text-2xl' : 'text-sm'}`}>
+        {rolling ? 'Rolling...' : disabled ? (extraRoll ? 'A 6 means another roll' : waitText) : extraRoll ? 'You rolled a 6. Roll again!' : (
           <>Tap the dice<span className="hidden lg:inline"> or press Space</span></>
         )}
       </p>
