@@ -13,6 +13,7 @@ import type { GamePlayer } from '@/app/_store/gameStore'
 import { soundManager } from '@/app/_utils/sound'
 import { SLIDE_MS, useRollAnimation, wait } from '@/app/_utils/useRollAnimation'
 import { trackEvent } from '@/lib/analytics'
+import { countOpenedShare, countPlay } from '@/lib/playStats'
 import { getChallenge, sendGuess, setWatched, wasWatched, type Challenge, type ChallengeMove } from '@/lib/challenge'
 
 const TITLE = 'Daily Snake & Ladder challenge'
@@ -52,6 +53,7 @@ function GuessForm({ challenge, onPlayed }: { challenge: Challenge; onPlayed: (c
     setFailed(false)
     try {
       const played = await sendGuess(guess)
+      countPlay('started.daily')
       trackEvent('challenge_played', { streak: played.streak })
       onPlayed(played)
     } catch {
@@ -175,7 +177,7 @@ function ChallengeResult({ challenge, guess, turns, onReplay }: { challenge: Cha
         <div className="space-y-4">
           <ShareResult
             mode="daily"
-            path="/play/daily"
+            path="/play/daily?shared=1"
             // Never give the answer away
             text={off === 0
               ? 'I guessed today’s Snake & Ladder challenge exactly right! Can you?'
@@ -195,6 +197,10 @@ export default function DailyChallengePage() {
   const [playing, setPlaying] = useState(false)
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('shared')) countOpenedShare('daily')
+  }, [])
+
+  useEffect(() => {
     let stopped = false
     getChallenge().then(
       (c) => {
@@ -210,7 +216,10 @@ export default function DailyChallengePage() {
 
   const day = challenge?.day
   const handleEnd = useCallback(() => {
-    if (day) setWatched(day)
+    if (day) {
+      if (!wasWatched(day)) countPlay('finished.daily')
+      setWatched(day)
+    }
     setPlaying(false)
   }, [day])
 

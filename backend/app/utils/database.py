@@ -43,6 +43,13 @@ create table if not exists {SCHEMA}.monthly_records (
     saved_at timestamptz not null default now(),
     primary key (month, place)
 );
+-- Daily totals of games, players and shares
+create table if not exists {SCHEMA}.play_stats (
+    day date not null,
+    name text not null,
+    total integer not null,
+    primary key (day, name)
+);
 create table if not exists {SCHEMA}.challenges (
     day date primary key,
     dice text not null

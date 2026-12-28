@@ -6,6 +6,8 @@ from threading import RLock
 from typing import Dict, List, Optional, Tuple
 from uuid import uuid4
 
+from app.utils.play_stats import count_online
+
 # A room is deleted after this long without a player checking in or acting.
 ROOM_EXPIRY_SECONDS = 300
 # A player who is still connected gets this long to roll before losing the turn.
@@ -182,6 +184,7 @@ def join_game(
             game.game_started=True
             game.turn_started_at = time.time()
             record("rooms_filled", game)
+            count_online("started", game.is_public)
 
         return player
 
@@ -230,6 +233,9 @@ def finish_game(game: Game, winner_id: str) -> None:
     game.player_statuses[winner_id].wins += 1
     game.winner = winner_id
     record("games_finished", game)
+    # Not when the others left and one player remained
+    if game.player_statuses[winner_id].position == 100:
+        count_online("finished", game.is_public)
 
 
 def start_rematch_if_ready(game: Game) -> None:
@@ -261,6 +267,7 @@ def start_rematch_if_ready(game: Game) -> None:
     game.last_interaction = now
     game.turn_started_at = now
     record("rematches", game)
+    count_online("started", game.is_public)
 
 
 def get_seat(game_id: str, token: str) -> Tuple[Game, PlayerStatus]:

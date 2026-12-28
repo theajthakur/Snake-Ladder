@@ -29,6 +29,8 @@ export interface GameState {
   extraRoll: boolean
   /** Turns a friend needed, from a shared link */
   beat?: number
+  /** Started by opening a friend's shared result */
+  fromShare?: boolean
   /** Large names and dice, for a classroom screen */
   bigScreen?: boolean
 }
@@ -105,6 +107,13 @@ export function createRematch(state: GameState): GameState {
 /** Returns the player whose turn it currently is. */
 export function currentPlayer(state: GameState): GamePlayer {
   return state.players[state.currentPlayerIndex]
+}
+
+/** What kind of game this is, for the daily totals. */
+export function gameKind(state: GameState): 'share_link' | 'computer' | 'classroom' | 'one_device' {
+  if (state.fromShare) return 'share_link'
+  if (state.players.some((p) => p.bot)) return 'computer'
+  return state.bigScreen ? 'classroom' : 'one_device'
 }
 
 // ── Reducers ──────────────────────────────────

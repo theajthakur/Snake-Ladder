@@ -201,3 +201,14 @@ class ChallengeResponse(BaseModel):
 class ChallengeGuessRequestBody(BaseModel):
     guess: int = Field(..., description="How many turns you think the game takes", ge=8, le=30)
     token: Optional[str] = Field(None, description="The secret from your first guess", max_length=128)
+
+
+class PlayedPlayer(BaseModel):
+    first: Optional[date] = Field(None, description="The first day this browser played")
+    days_before: int = Field(0, ge=0, description="Number of earlier days it played on")
+    from_share: bool = False
+
+
+class PlayedRequestBody(BaseModel):
+    counts: list[str] = Field(default_factory=list)
+    player: Optional[PlayedPlayer] = None

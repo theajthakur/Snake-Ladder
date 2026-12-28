@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { Check, Link2, MessageCircle } from 'lucide-react'
 import { trackEvent } from '@/lib/analytics'
+import { countPlay } from '@/lib/playStats'
 
 /** One-tap ways to bring a friend into a waiting room. */
 export default function InviteShare({ gameId }: { gameId: string }) {
@@ -20,11 +21,13 @@ export default function InviteShare({ gameId }: { gameId: string }) {
 
   const shareWhatsApp = () => {
     const text = `Play Snake & Ladder with me! Tap to join: ${inviteLink()}`
+    countPlay('shared.invite')
     trackEvent('invite_shared', { method: 'whatsapp' })
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
   }
 
   const copyLink = async () => {
+    countPlay('shared.invite')
     trackEvent('invite_shared', { method: 'copy_link' })
     try {
       await navigator.clipboard.writeText(inviteLink())

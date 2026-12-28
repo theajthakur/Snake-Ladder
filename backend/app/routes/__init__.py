@@ -1,11 +1,13 @@
 import asyncio
 from typing import Optional
-from fastapi import APIRouter, Header, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, Request, Response, status
+from pydantic import ValidationError
 from .utils import throw_dice
 from app.utils.game import start_game, join_game, leave_game, request_rematch, send_reaction, check_in, remove_expired_games, list_open_games, is_ready_to_play, get_seat, games, stats
 from app.utils.challenge import get_challenge, play_challenge
 from app.utils.database import DatabaseUnavailable
 from app.utils.leaderboard import public_board, standing
+from app.utils.play_stats import count_from_browser, count_player, save_counts
 from .schemas import (
     StartGameRequestBody,
     StartGameResponse,
@@ -28,7 +30,8 @@ from .schemas import (
     LeaderboardResponse,
     GameResultResponse,
     ChallengeResponse,
-    ChallengeGuessRequestBody
+    ChallengeGuessRequestBody,
+    PlayedRequestBody
 )
 
 api_router = APIRouter()
@@ -45,6 +48,45 @@ async def cleanup_inactive_games():
 @api_router.on_event("startup")
 async def startup_event():
     asyncio.create_task(cleanup_inactive_games())
+    asyncio.create_task(save_counts_regularly())
+
+
+SAVE_COUNTS_SECONDS = 300
+
+
+async def save_counts_regularly():
+    while True:
+        await asyncio.sleep(SAVE_COUNTS_SECONDS)
+        await asyncio.to_thread(save_counts)
+
+
+@api_router.on_event("shutdown")
+async def shutdown_event():
+    await asyncio.to_thread(save_counts)
+
+
+COUNTED_ORIGINS = {"https://www.snakeladder.me", "https://snakeladder.me", "http://localhost:3000"}
+
+
+@api_router.post(
+    "/played",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Count a game, share or player",
+    description="Adds to the daily totals. The body is JSON sent as plain text, which browsers can send in the background.",
+    tags=["System"]
+)
+async def played_endpoint(request: Request, origin: Optional[str] = Header(None)):
+    body = await request.body()
+    # Anything unexpected is ignored: nobody is waiting for an answer
+    if origin in COUNTED_ORIGINS and len(body) < 2000:
+        try:
+            played = PlayedRequestBody.model_validate_json(body)
+        except ValidationError:
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        count_from_browser(played.counts)
+        if played.player:
+            count_player(played.player.first, played.player.days_before, played.player.from_share)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @api_router.get(
     "/",
