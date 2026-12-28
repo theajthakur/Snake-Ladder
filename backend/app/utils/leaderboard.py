@@ -77,26 +77,42 @@ on conflict do nothing
 # Matched anywhere in a name, after common look-alikes are replaced
 _BLOCKED = [
     "fuck", "bitch", "cunt", "nigger", "nigga", "faggot", "vagina", "pussy", "hitler", "chutiya", "chutia",
-    "madarch", "bhench", "behench", "bhosd", "gandu",
+    "madarch", "bhench", "behench", "bhosd", "gandu", "chutad", "chuttad",
 ]
-# Matched as whole words only, because real names contain them: Lakshita, Nazim, Pornima, Brandi
+# Matched as whole words only, because real names contain them: Lakshita, Nazim, Pornima, Brandi.
+# A capital letter also starts a word, as in DogShit.
 _BLOCKED_WORDS = {
-    "shit", "shitty", "bullshit", "nazi", "porn", "penis", "dick", "whore", "slut", "rape", "rapist",
+    "shit", "shitty", "bullshit", "dogshit", "nazi", "porn", "penis", "dick", "whore", "slut", "rape", "rapist",
     "randi", "lauda", "lund", "harami",
 }
 _LOOK_ALIKES = str.maketrans("013457@$!", "oieastasi")
 
 
+def _mask_rude(name: str) -> str:
+    """Hides the middle letters of rude words: DogShit becomes DogS**t."""
+    text = "".join(ch.lower()[0].translate(_LOOK_ALIKES) for ch in name)
+    letters = [i for i, ch in enumerate(text) if ch.isalpha()]
+    plain = "".join(text[i] for i in letters)
+    rude = [letters[m.start():m.end()] for word in _BLOCKED for m in re.finditer(word, plain)]
+
+    words = [letters]
+    for match in re.finditer(r"[^\W\d_]+", text):
+        start, end = match.span()
+        capitals = [i for i in range(start + 1, end) if name[i - 1].islower() and name[i].isupper()]
+        words.append(range(start, end))
+        words += [range(a, b) for a, b in zip([start, *capitals], [*capitals, end])]
+    rude += [word for word in words if "".join(text[i] for i in word) in _BLOCKED_WORDS]
+
+    hidden = {i for word in rude for i in word[1:-1]}
+    return "".join("*" if i in hidden else ch for i, ch in enumerate(name))
+
+
 def public_name(name: str) -> str:
-    """The nickname as strangers may see it. Rude names and web addresses become 'Player'."""
+    """The nickname as strangers may see it: rude words are masked, and web addresses become 'Player'."""
     shown = " ".join("".join(ch for ch in name if ch.isprintable()).split())[:20]
-    words = re.findall(r"[^\W\d_]+", shown.lower().translate(_LOOK_ALIKES))
-    plain = "".join(words)
-    if not shown or any(word in plain for word in _BLOCKED) or not _BLOCKED_WORDS.isdisjoint([*words, plain]):
+    if not shown or re.search(r"https?:|www\.|\.(com|net|org|in|io|me|co|xyz)\b|\d{7,}", shown.lower()):
         return "Player"
-    if re.search(r"https?:|www\.|\.(com|net|org|in|io|me|co|xyz)\b|\d{7,}", shown.lower()):
-        return "Player"
-    return shown
+    return _mask_rude(shown)
 
 
 # ── Days ──────────────────────────────────────────────────────────────────────
@@ -248,7 +264,7 @@ def _forget_cache() -> None:
 
 
 def _month_entries(rows: List[tuple]) -> List[dict]:
-    return [{"rank": i, "key": r[0], "name": r[1], "turns": r[2], "day": r[3]} for i, r in enumerate(rows, 1)]
+    return [{"rank": i, "key": r[0], "name": public_name(r[1]), "turns": r[2], "day": r[3]} for i, r in enumerate(rows, 1)]
 
 
 def _load(now: datetime) -> dict:
@@ -264,7 +280,8 @@ def _load(now: datetime) -> dict:
         last_month = (month - timedelta(days=1)).replace(day=1)
         champions = month_top(conn, last_month)[:CHAMPIONS]
 
-    players = [{"name": r[1], "turns": r[2], "key": r[0]} for r in rows]
+    # Checked again here, so that names saved before a word was blocked are masked too
+    players = [{"name": public_name(r[1]), "turns": r[2], "key": r[0]} for r in rows]
     seed_prefix = f"{SEED_KEY_PREFIX}{day.isoformat()}:"
     if any(p["key"].startswith(seed_prefix) for p in players):
         entries = sorted(players, key=lambda e: e["turns"])
