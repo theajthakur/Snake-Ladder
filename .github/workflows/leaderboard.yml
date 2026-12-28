@@ -1,6 +1,6 @@
-# Saves the day's top 3 for the monthly leaderboard. From the 6th of each month it also stores the
-# final leaderboard of the month before and deletes that month's daily results.
-# Needs the repository secret NEON_DB_URI. It is safe to run more than once a day.
+# Saves the day's top 3 for the monthly leaderboard and seeds 20 entries for the new day.
+# From the 6th of each month it also stores the final leaderboard of the month before and deletes
+# that month's daily results. Needs the repository secret NEON_DB_URI. Safe to run more than once a day.
 name: Close leaderboard day
 
 on:

@@ -36,7 +36,7 @@ function ScoreTable({ caption, rows }: { caption: string; rows: Row[] }) {
           <tr key={row.rank} className={row.is_you ? 'font-bold text-link' : undefined}>
             <td className={`${TD} tabular-nums`}>{row.rank}</td>
             <td className={`${TD} break-words pr-3`}>
-              {row.name ?? <span className="text-ink-muted">Score to beat</span>}
+              {row.name ?? 'Player'}
               {row.is_you && ' (you)'}
             </td>
             {withDay && <td className={`${TD} whitespace-nowrap pr-3 text-ink-muted`}>{row.day && formatDate(row.day, { day: 'numeric', month: 'short' })}</td>}

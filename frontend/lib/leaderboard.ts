@@ -2,7 +2,7 @@ import api from './api'
 
 export interface BoardEntry {
   rank: number
-  /** Null for an open place, which shows a score to beat */
+  /** Player nickname (null only for legacy cached responses) */
   name: string | null
   turns: number
   is_you: boolean

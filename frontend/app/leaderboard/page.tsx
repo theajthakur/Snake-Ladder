@@ -37,10 +37,6 @@ const FAQS: Faq[] = [
     answer: 'The top 3 players of each day qualify. The 20 with the fewest turns make the monthly list, with one place per player.',
   },
   {
-    question: 'What does “Score to beat” mean?',
-    answer: 'That place is still open. Win in that many turns or fewer and it’s yours.',
-  },
-  {
     question: 'Can I remove my name?',
     answer: 'Yes. [Contact me](/contact) with the nickname and the day.',
   },

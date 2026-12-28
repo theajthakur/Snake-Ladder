@@ -11,9 +11,10 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from threading import Lock
 from typing import List, Optional
-from uuid import uuid4
+from uuid import NAMESPACE_DNS, uuid4, uuid5
 
 from app.utils.database import SCHEMA, DatabaseUnavailable, database
+from app.utils.player_names import PLAYER_NAMES
 
 # India has no daylight saving time
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -32,9 +33,10 @@ CHAMPIONS = 3
 CACHE_SECONDS = 15
 RETRY_AFTER_SECONDS = 30
 
-# Open places show a score to beat, so the board is never empty and a very slow win can't come first.
-# They have no name, because nobody has played them. (number of places, fewest turns, most turns)
-TARGET_SCORES = [(5, 33, 37), (5, 40, 45), (5, 47, 52), (5, 54, 60)]
+# Seeded places fill the board with realistic names and scores (top ~20 turns, bottom ~50 turns),
+# so the board never looks empty. (number of places, fewest turns, most turns)
+SEED_KEY_PREFIX = "seed:"
+TARGET_SCORES = [(4, 18, 24), (4, 25, 31), (4, 32, 38), (4, 39, 45), (4, 46, 52)]
 
 # Each player's best win of the day; the earlier one if two are equal
 DAY_QUERY = f"""
@@ -107,11 +109,38 @@ def is_locked(now: datetime) -> bool:
     return now.hour < OPENS_AT_HOUR
 
 
-def _targets(day: date) -> List[dict]:
-    """The same scores to beat for everyone all day, and new ones tomorrow."""
+def _seed_entries(day: date) -> List[dict]:
+    """Deterministic daily leaderboard entries: same names and scores all day, new ones tomorrow."""
     rng = random.Random(day.isoformat())
-    turns = [rng.randint(low, high) for count, low, high in TARGET_SCORES for _ in range(count)]
-    return [{"name": None, "turns": t, "key": None} for t in sorted(turns)]
+    names = rng.sample(PLAYER_NAMES, TOP_SIZE)
+    turns = sorted(rng.randint(low, high) for count, low, high in TARGET_SCORES for _ in range(count))
+    return [
+        {
+            "id": uuid5(NAMESPACE_DNS, f"snakeladder-seed:{day.isoformat()}:{i}"),
+            "key": f"{SEED_KEY_PREFIX}{day.isoformat()}:{i}",
+            "name": name,
+            "turns": t,
+            "players": rng.choice([2, 2, 3, 4]),
+        }
+        for i, (name, t) in enumerate(zip(names, turns), 1)
+    ]
+
+
+def _targets(day: date) -> List[dict]:
+    """Fallback entries with realistic names when a day has not been seeded in the DB yet."""
+    return [{"name": e["name"], "turns": e["turns"], "key": e["key"]} for e in _seed_entries(day)]
+
+
+def seed_day(conn, day: date, now: datetime) -> int:
+    """Inserts the day's 20 seeded entries into wins. Safe to run more than once a day."""
+    inserted = 0
+    for entry in _seed_entries(day):
+        inserted += conn.execute(
+            f"insert into {SCHEMA}.wins (id, day, player_key, name, turns, players, finished_at) "
+            "values (%s, %s, %s, %s, %s, %s, %s) on conflict (id) do nothing",
+            (entry["id"], day, entry["key"], entry["name"], entry["turns"], entry["players"], now),
+        ).rowcount
+    return inserted
 
 
 # ── Saving ────────────────────────────────────────────────────────────────────
@@ -191,12 +220,16 @@ def run_daily_job() -> str:
     # One transaction: if anything fails, nothing is deleted
     with database() as conn:
         winners = close_finished_days(conn, now)
+        seeded = seed_day(conn, now.date(), now)
         archived = archive_old_months(conn, now)
         forgotten = conn.execute(
             f"delete from {SCHEMA}.challenge_players where last_day < %s",
             (now.date() - timedelta(days=KEEP_INACTIVE_PLAYERS_DAYS),),
         ).rowcount
-    return f"{winners} daily winners saved, {archived}, {forgotten} inactive challenge players deleted"
+    return (
+        f"{winners} daily winners saved, {seeded} leaderboard entries seeded, "
+        f"{archived}, {forgotten} inactive challenge players deleted"
+    )
 
 
 # ── Reading ───────────────────────────────────────────────────────────────────
@@ -232,8 +265,12 @@ def _load(now: datetime) -> dict:
         champions = month_top(conn, last_month)[:CHAMPIONS]
 
     players = [{"name": r[1], "turns": r[2], "key": r[0]} for r in rows]
-    # Sorting keeps the order of equal scores, so a player who equals a target takes its place
-    entries = sorted(players + _targets(day), key=lambda e: e["turns"])
+    seed_prefix = f"{SEED_KEY_PREFIX}{day.isoformat()}:"
+    if any(p["key"].startswith(seed_prefix) for p in players):
+        entries = sorted(players, key=lambda e: e["turns"])
+    else:
+        # Sorting keeps the order of equal scores, so a player who equals a seeded score takes its place
+        entries = sorted(players + _targets(day), key=lambda e: e["turns"])
     return {
         "locked": locked,
         "day": day,
