@@ -1,0 +1,31 @@
+# Saves the day's top 3 for the monthly leaderboard and deletes old results.
+# Needs the repository secret NEON_DB_URI. It is safe to run more than once a day.
+name: Close leaderboard day
+
+on:
+  schedule:
+    # 00:45 in India
+    - cron: '15 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: leaderboard
+
+jobs:
+  close-day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - run: python -m app.daily_job
+        env:
+          NEON_DB_URI: ${{ secrets.NEON_DB_URI }}

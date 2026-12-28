@@ -1,5 +1,6 @@
 import secrets
 import time
+from concurrent.futures import Future
 from dataclasses import dataclass, field
 from threading import RLock
 from typing import Dict, List, Optional, Tuple
@@ -39,6 +40,8 @@ class PlayerStatus:
     # Secret: only ever returned to the player who joined.
     token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
     join_request_id: Optional[str] = None
+    # Random ID from the browser, so one person has one place on the leaderboard. Never shown to others.
+    leaderboard_key: Optional[str] = None
     last_seen: float = field(default_factory=time.time)
 
 
@@ -73,6 +76,10 @@ class Game:
     winner: Optional[str] = None
     last_roll_value: int = 0
     last_roll_player: str = ""
+    # The next roll is an extra one after a 6, and belongs to the same turn
+    is_extra_roll: bool = False
+    # Set when the winner's score is being saved for the leaderboard
+    saved_win: Optional[Future] = None
     recent_rolls: List[Roll] = field(default_factory=list)
     recent_reactions: List[Reaction] = field(default_factory=list)
     last_interaction: float = field(default_factory=time.time)
@@ -140,7 +147,9 @@ def place_at_start(game: Game, player: PlayerStatus) -> None:
     player.wants_rematch = False
 
 
-def join_game(game_id: str, name: str, request_id: Optional[str] = None) -> PlayerStatus:
+def join_game(
+    game_id: str, name: str, request_id: Optional[str] = None, leaderboard_key: Optional[str] = None
+) -> PlayerStatus:
     with games_lock:
         game = get_game(game_id)
 
@@ -159,7 +168,9 @@ def join_game(game_id: str, name: str, request_id: Optional[str] = None) -> Play
         if game.game_started or len(game.player_statuses) >= game.player_size:
             raise ValueError("Game is full")
 
-        player = PlayerStatus(player_id=str(uuid4()), name=name, join_request_id=request_id)
+        player = PlayerStatus(
+            player_id=str(uuid4()), name=name, join_request_id=request_id, leaderboard_key=leaderboard_key
+        )
         place_at_start(game, player)
         game.player_statuses[player.player_id]=player
         game.last_interaction = time.time()
@@ -201,6 +212,7 @@ def advance_turn(game: Game) -> None:
         next((pid for pid in order if not players[pid].has_left), game.current_turn),
     )
     game.turn_started_at = now
+    game.is_extra_roll = False
 
 
 def skip_idle_turn(game: Game) -> None:
@@ -240,6 +252,8 @@ def start_rematch_if_ready(game: Game) -> None:
     for player in staying.values():
         place_at_start(game, player)
     game.winner = None
+    game.saved_win = None
+    game.is_extra_roll = False
     game.round += 1
     game.recent_rolls = []
     game.last_roll_value = 0

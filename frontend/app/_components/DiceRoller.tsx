@@ -109,6 +109,8 @@ export interface DiceRollerProps {
   /** True while API call is in flight — shows CSS rolling animation */
   rolling: boolean
   onRoll: () => void
+  /** The current player rolled a 6 and goes again */
+  extraRoll?: boolean
   disabled?: boolean
 }
 
@@ -117,6 +119,7 @@ export default function DiceRoller({
   value,
   rolling,
   onRoll,
+  extraRoll = false,
   disabled = false,
 }: DiceRollerProps) {
   const config     = PLAYERS[currentPlayer.id]
@@ -154,7 +157,7 @@ export default function DiceRoller({
         )}
       </button>
       <p className="text-sm text-secondary-400">
-        {rolling ? 'Rolling...' : disabled ? 'Wait for your turn' : (
+        {rolling ? 'Rolling...' : disabled ? (extraRoll ? 'A 6 means another roll' : 'Wait for your turn') : extraRoll ? 'You rolled a 6. Roll again!' : (
           <>Tap the dice<span className="hidden lg:inline"> or press Space</span></>
         )}
       </p>

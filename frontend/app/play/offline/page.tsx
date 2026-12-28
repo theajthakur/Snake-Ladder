@@ -69,6 +69,7 @@ export default function OfflinePlayPage() {
   const [visualState, setVisualState] = useState<VisualState>({ type: 'idle' })
   const [diceValue, setDiceValue] = useState<number>(1)
   const [diceRolling, setDiceRolling] = useState(false)
+  const [extraRoll, setExtraRoll] = useState(false)
 
   // Stable refs so async closures read current values without stale captures
   const gsRef = useRef<GameState | null>(null)
@@ -153,8 +154,13 @@ export default function OfflinePlayPage() {
       : () => Math.floor(Math.random() * 6) + 1
     const diceVal = Math.min(6, Math.max(1, Math.round(picker()))) as 1 | 2 | 3 | 4 | 5 | 6
 
+    // A 6 gives another roll, so the turn stays with the same player
+    const goesAgain = diceVal === 6
+    const endRoll = (s: GameState) => goesAgain ? s : nextTurn(s)
+
     setDiceValue(diceVal)
     setDiceRolling(false)
+    setExtraRoll(goesAgain)
 
     // Settle animation (200ms ease-out)
     await wait(200)
@@ -172,7 +178,7 @@ export default function OfflinePlayPage() {
       setVisualState({ type: 'stepping', playerId: player.id, pos: 1 })
       await wait(500)
       setVisualState({ type: 'idle' })
-      setGameState((s) => s ? nextTurn(movePlayer(s, player.id, 1)) : s)
+      setGameState((s) => s ? endRoll(movePlayer(s, player.id, 1)) : s)
       setBusy(false)
       return
     }
@@ -181,7 +187,7 @@ export default function OfflinePlayPage() {
     const raw = pos + diceVal
     if (raw > 100) {
       await wait(400)
-      setGameState((s) => s ? nextTurn(s) : s)
+      setGameState((s) => s ? endRoll(s) : s)
       setBusy(false)
       return
     }
@@ -231,7 +237,7 @@ export default function OfflinePlayPage() {
         ...(againstComputer && { result: player.bot ? 'lost' as const : 'won' as const }),
       })
     } else {
-      setGameState((s) => s ? nextTurn(movePlayer(s, player.id, resolved)) : s)
+      setGameState((s) => s ? endRoll(movePlayer(s, player.id, resolved)) : s)
     }
 
     setBusy(false)
@@ -264,6 +270,7 @@ export default function OfflinePlayPage() {
     botTimersRef.current.forEach(clearTimeout)
     botTimersRef.current.clear()
     setDiceValue(1)
+    setExtraRoll(false)
     openGame(next)
     notifyBot('start')
   }
@@ -346,6 +353,7 @@ export default function OfflinePlayPage() {
                 value={diceValue}
                 rolling={diceRolling}
                 onRoll={handleRoll}
+                extraRoll={extraRoll}
                 disabled={busy || !!active.bot}
               />
             </div>

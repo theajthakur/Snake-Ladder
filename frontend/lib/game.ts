@@ -1,4 +1,5 @@
 import api from './api';
+import { leaderboardId } from './leaderboard';
 import type { ReactionKey } from './reactions';
 
 export interface PlayerStatus {
@@ -44,6 +45,8 @@ export interface GameState {
   winner: string | null;
   last_roll_value: number;
   last_roll_player: string;
+  /** The current player rolled a 6 and may roll again */
+  is_extra_roll?: boolean;
   /** The latest rolls, oldest first */
   recent_rolls?: Roll[];
   /** The latest reactions, oldest first */
@@ -117,6 +120,7 @@ export async function joinGame(gameId: string, name: string): Promise<JoinGameRe
     name: name,
     // Lets the server recognise an automatic retry instead of adding a second player
     request_id: createRequestId(),
+    leaderboard_id: leaderboardId(),
   });
   return response.data;
 }

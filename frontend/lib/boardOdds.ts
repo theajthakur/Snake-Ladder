@@ -58,13 +58,17 @@ export function averageRolls(jumps: Jumps): number | null {
   return rows[first][cells.length] / rows[first][first]
 }
 
-/** Plays one game with fair dice and returns how many rounds it took. */
+/** Plays one game with fair dice, where a 6 gives another roll, and returns how many rounds it took. */
 export function simulateGame(players: number, jumps: Jumps): number {
   const positions = new Array<number>(players).fill(1)
   for (let round = 1; ; round++) {
     for (let p = 0; p < players; p++) {
-      positions[p] = squareAfterRoll(positions[p], Math.floor(Math.random() * 6) + 1, jumps)
-      if (positions[p] === LAST_CELL) return round
+      let roll: number
+      do {
+        roll = Math.floor(Math.random() * 6) + 1
+        positions[p] = squareAfterRoll(positions[p], roll, jumps)
+        if (positions[p] === LAST_CELL) return round
+      } while (roll === 6)
     }
   }
 }

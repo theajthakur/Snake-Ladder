@@ -92,6 +92,7 @@ export default function OnlineLobby({ name, onNameChange, onHost, onJoin, onPlay
         <div>
           <label htmlFor="nickname" className={LABEL}>Your nickname</label>
           <input id="nickname" type="text" required maxLength={15} value={name} onChange={(e) => onNameChange(e.target.value)} className={FIELD} />
+          <p className="mt-2 text-sm leading-relaxed text-secondary-400">If you win, it can appear on the <a href="/leaderboard" target="_blank" className="text-secondary-300 underline underline-offset-4">leaderboard</a>.</p>
         </div>
 
         {task === 'create' ? (

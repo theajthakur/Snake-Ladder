@@ -10,6 +10,7 @@ const LINK_GROUPS = [
       ['/', 'Home'],
       ['/play/online', 'With friends online'],
       ['/play/offline', 'On one device'],
+      ['/leaderboard', 'Leaderboard'],
       ['/printable-snake-and-ladder-board', 'Print a board'],
     ],
   },

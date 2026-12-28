@@ -39,6 +39,7 @@ import OnlineLobby, { type RoomSettings } from '@/app/_components/OnlineLobby'
 import PlayerToken from '@/app/_components/PlayerToken'
 import { ErrorNote, FIELD, LABEL } from '@/app/_components/FormControls'
 import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
+import LeaderboardResult from '@/app/_components/LeaderboardResult'
 import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
 import { AlertTriangle, Trophy } from 'lucide-react'
 
@@ -261,7 +262,7 @@ function OnlinePlayContent() {
           setBusy(true)
 
           for (const roll of missed) {
-            setGameState((s) => s ? { ...s, current_turn: roll.player_id } : s)
+            setGameState((s) => s ? { ...s, current_turn: roll.player_id, is_extra_roll: false } : s)
             setDiceValue(roll.value)
             await animateRoll(roll.player_id, roll.from_position, roll.value, roll.to_position)
             if (stopped) return
@@ -460,7 +461,7 @@ function OnlinePlayContent() {
         const nextTurnUuid = playerUuids[nextTurnIdx] || s.current_turn
 
         const moved = withPosition(s, playerId, targetPos)
-        if (targetPos !== 100) return { ...moved, current_turn: nextTurnUuid }
+        if (targetPos !== 100) return { ...moved, current_turn: nextTurnUuid, is_extra_roll: rollVal === 6 }
 
         const me = moved.player_statuses[playerId]
         return {
@@ -499,6 +500,7 @@ function OnlinePlayContent() {
               onChange={(e) => setOnlineName(e.target.value)}
               className={FIELD}
             />
+            <p className="mt-2 text-sm leading-relaxed text-secondary-400">If you win, it can appear on the <a href="/leaderboard" target="_blank" className="text-secondary-300 underline underline-offset-4">leaderboard</a>.</p>
           </div>
           {errorMsg && <ErrorNote>{errorMsg}</ErrorNote>}
           <div className="space-y-4">
@@ -583,6 +585,7 @@ function OnlinePlayContent() {
   const staying = Object.values(gameState.player_statuses).filter((p) => !p.has_left)
   const othersReady = staying.filter((p) => p.wants_rematch && p !== myStatus)
   const rematchOver = expired || staying.length < 2
+  const squaresAway = 100 - currentPos
   const wonByOthersLeaving = !!gameState.winner && gameState.player_statuses[gameState.winner]?.position !== 100
 
   // Format data for standard UI components
@@ -673,6 +676,7 @@ function OnlinePlayContent() {
                 value={diceValue}
                 rolling={diceRolling}
                 onRoll={handleRoll}
+                extraRoll={!busy && gameState.is_extra_roll}
                 disabled={busy || !isMyTurn}
               />
               {isMyTurn && (
@@ -720,6 +724,11 @@ function OnlinePlayContent() {
               <p className="text-base text-secondary-300">
                 {wonByOthersLeaving ? `${winner} was the last player left.` : `${winner} reached 100 first.`}
               </p>
+              {!wonByOthersLeaving && squaresAway > 0 && squaresAway < 100 && (
+                <p className="max-w-xs text-lg font-bold">
+                  {squaresAway <= 20 && 'So close! '}You were {squaresAway} {squaresAway === 1 ? 'square' : 'squares'} away.
+                </p>
+              )}
               {loserQuote && (
                 <p className="max-w-xs text-base text-secondary-300">
                   {loserQuote}
@@ -727,6 +736,8 @@ function OnlinePlayContent() {
               )}
             </>
           )}
+
+          <LeaderboardResult key={currentRound} gameId={gameId} token={token} won={winner === 'You'} />
 
           <ScoreLine
             players={Object.entries(gameState.player_statuses).map(([pid, p]) => ({

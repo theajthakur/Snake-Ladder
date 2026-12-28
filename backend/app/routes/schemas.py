@@ -1,3 +1,4 @@
+from datetime import date
 from pydantic import BaseModel, Field, StringConstraints
 from typing import Annotated, Dict, Literal, Optional
 
@@ -32,12 +33,13 @@ class JoinGameRequestBody(BaseModel):
     game_id: str = Field(..., description="The unique ID of the game to join", max_length=64, examples=["a1b2"])
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)] = Field(..., description="The name of the player", examples=["VijayAlpha"])
     request_id: Optional[str] = Field(None, description="Client-generated ID that makes retrying a join safe", max_length=64)
+    leaderboard_id: Optional[str] = Field(None, description="Random ID kept by the browser, used to give each player one place on the leaderboard", max_length=64)
 
 class PlayerStatusModel(BaseModel):
     player_id: str = Field(..., description="Unique ID of the player", examples=["7a5d3f82-3d84-482a-a92c-63cf3a908a8f"])
     name: str = Field(..., description="The nickname of the player", examples=["VijayAlpha"])
     position: int = Field(..., description="Current square/position of the player on the board (0-100)", examples=[0])
-    turn_count: int = Field(..., description="Total number of turns/rolls taken by this player", examples=[0])
+    turn_count: int = Field(..., description="Turns taken since entering the board. Extra rolls after a 6 are part of the same turn.", examples=[0])
     is_winner: bool = Field(..., description="Whether this player has won the game", examples=[False])
     is_activated: bool = Field(..., description="Whether the player has rolled a 6 to activate and start moving", examples=[False])
     has_left: bool = Field(False, description="Whether the player has left the game", examples=[False])
@@ -111,6 +113,7 @@ class GameModel(BaseModel):
     winner: Optional[str] = Field(None, description="The player ID of the winner, if game is finished", examples=["7a5d3f82-3d84-482a-a92c-63cf3a908a8f"])
     last_roll_value: int = Field(0, description="The value of the last dice roll")
     last_roll_player: str = Field("", description="The player ID who made the last roll")
+    is_extra_roll: bool = Field(False, description="The current player rolled a 6 and may roll again")
     recent_rolls: list[RollModel] = Field(default_factory=list, description="The latest rolls, oldest first")
     recent_reactions: list[ReactionModel] = Field(default_factory=list, description="The latest reactions, oldest first")
     round: int = Field(1, description="Goes up by one with every rematch")
@@ -144,3 +147,34 @@ class OpenRoomInfo(BaseModel):
     player_count: int = Field(..., description="Current count of joined players", examples=[1])
     game_size: int = Field(..., description="Maximum room capacity", examples=[2])
     ready: bool = Field(False, description="Whether one more player starts the game right away")
+
+class LeaderboardEntry(BaseModel):
+    rank: int = Field(..., description="Place on the board, from 1")
+    name: str = Field(..., description="Nickname", examples=["VijayAlpha"])
+    turns: int = Field(..., description="Turns taken to win", examples=[28])
+    bot: bool = Field(..., description="True for the bots that fill the board. The interface must show this.")
+    is_you: bool = Field(False, description="Whether this is the player who asked")
+
+class MonthlyEntry(BaseModel):
+    rank: int = Field(..., description="Place on the board, from 1")
+    name: str = Field(..., description="Nickname", examples=["VijayAlpha"])
+    turns: int = Field(..., description="Turns taken to win", examples=[21])
+    day: date = Field(..., description="The day of the win")
+    is_you: bool = Field(False, description="Whether this is the player who asked")
+
+class LeaderboardResponse(BaseModel):
+    locked: bool = Field(..., description="Today's board is hidden, and yesterday's is shown instead")
+    opens_at_hour: int = Field(..., description="Hour, in India, when today's board appears")
+    day: date = Field(..., description="The day the entries belong to, in India")
+    entries: list[LeaderboardEntry] = Field(..., description="The 20 fastest wins of the day")
+    month: date = Field(..., description="First day of the month shown in the monthly board")
+    monthly: list[MonthlyEntry] = Field(..., description="The best of the daily winners this month")
+
+class GameResultResponse(BaseModel):
+    counted: bool = Field(..., description="Whether this win was saved for the leaderboard")
+    turns: Optional[int] = Field(None, description="Turns the winner took")
+    locked: bool = Field(..., description="Today's board is still hidden")
+    rank: Optional[int] = Field(None, description="Your place today, if you are in the top 20")
+    best_turns: Optional[int] = Field(None, description="Your fastest win today")
+    first_turns: Optional[int] = Field(None, description="Turns of the first place today")
+    last_turns: Optional[int] = Field(None, description="Turns of the last place in the top 20")

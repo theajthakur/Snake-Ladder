@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 const LINKS = [
   ['/how-to-play', 'Rules'],
+  ['/leaderboard', 'Leaderboard'],
   ['/blog', 'Articles'],
   ['/printable-snake-and-ladder-board', 'Print a board'],
 ]

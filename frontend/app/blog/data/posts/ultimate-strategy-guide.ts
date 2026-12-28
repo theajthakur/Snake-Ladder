@@ -40,12 +40,12 @@ export const post: BlogPost = {
       },
       after: [
         'You may have read that the game takes about 39 rolls. That figure is for the Chutes and Ladders board sold in the United States, which has a different layout. Moving a single snake or ladder changes the answer.',
-        'With more players the game ends sooner, because it stops when the first person gets home. A two-player game lasts about 40 rounds, and a four-player game about 28.',
+        'With more players the game ends sooner, because it stops when the first person gets home. A 6 also gives you another roll in the same turn. A two-player game lasts about 34 rounds, and a four-player game about 23.',
       ],
     },
     {
       heading: 'Check it yourself',
-      paragraphs: ['Don’t take our word for it. This plays 10,000 games on our board with random dice, right in your browser.'],
+      paragraphs: ['Don’t take our word for it. This plays 10,000 games on our board with random dice, right in your browser. It counts rounds, so a 6 and its extra roll are one round.'],
       widget: 'odds-simulator',
       after: ['Want to see how a different layout changes the answer? The [board maker](/printable-snake-and-ladder-board) calculates the average for any board you design.'],
     },
@@ -88,7 +88,7 @@ export const post: BlogPost = {
     {
       heading: 'Does going first help?',
       paragraphs: [
-        'Very little. In a two-player game the first player wins 50.5% of the time. With four players, the first wins 25.6% and the last 24.4%. If you want to be completely fair, let the loser start the next game.',
+        'Very little. In a two-player game the first player wins just over 50% of the time. With four players, the first wins about 26% and the last about 24%. If you want to be completely fair, let the loser start the next game.',
       ],
     },
     {

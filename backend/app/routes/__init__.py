@@ -2,7 +2,8 @@ import asyncio
 from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, status
 from .utils import throw_dice
-from app.utils.game import start_game, join_game, leave_game, request_rematch, send_reaction, check_in, remove_expired_games, list_open_games, is_ready_to_play, games, stats
+from app.utils.game import start_game, join_game, leave_game, request_rematch, send_reaction, check_in, remove_expired_games, list_open_games, is_ready_to_play, get_seat, games, stats
+from app.utils.leaderboard import LeaderboardUnavailable, public_board, standing
 from .schemas import (
     StartGameRequestBody,
     StartGameResponse,
@@ -21,7 +22,9 @@ from .schemas import (
     ErrorResponse,
     GameDetailResponse,
     GameModel,
-    OpenRoomInfo
+    OpenRoomInfo,
+    LeaderboardResponse,
+    GameResultResponse
 )
 
 api_router = APIRouter()
@@ -100,7 +103,7 @@ def start_game_endpoint(request: StartGameRequestBody):
 )
 def join_game_endpoint(request: JoinGameRequestBody):
     try:
-        game = join_game(request.game_id, request.name, request.request_id)
+        game = join_game(request.game_id, request.name, request.request_id, request.leaderboard_id)
         return {
             "message": "Game joined",
             "game": game,
@@ -363,3 +366,64 @@ def get_open_rooms():
             "ready": is_ready_to_play(game)
         })
     return open_rooms
+
+
+@api_router.get(
+    "/leaderboard",
+    response_model=LeaderboardResponse,
+    responses={
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "model": ErrorResponse,
+            "description": "The leaderboard database is not available."
+        }
+    },
+    summary="Daily and monthly leaderboards",
+    description="The 20 fastest online wins of the day in India, and the best daily winners of the month.",
+    tags=["Leaderboard"]
+)
+def leaderboard_endpoint(x_leaderboard_id: Optional[str] = Header(None)):
+    try:
+        return public_board(x_leaderboard_id)
+    except LeaderboardUnavailable as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The leaderboard is not available") from e
+
+
+@api_router.get(
+    "/game-result",
+    response_model=GameResultResponse,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponse,
+            "description": "The requested game ID was not found, or the game is still running."
+        },
+        status.HTTP_403_FORBIDDEN: {
+            "model": ErrorResponse,
+            "description": "The player token does not belong to this game."
+        },
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "model": ErrorResponse,
+            "description": "The leaderboard database is not available."
+        }
+    },
+    summary="A finished game on the leaderboard",
+    description="How the winner's turns compare with today's leaderboard, for a player of that game.",
+    tags=["Leaderboard"]
+)
+def game_result_endpoint(game_id: str, x_player_token: Optional[str] = Header(None)):
+    try:
+        game, player = get_seat(game_id, x_player_token)
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+    winner = game.player_statuses.get(game.winner or "")
+    if winner is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The game is not finished")
+    turns = winner.turn_count
+    saved_win = game.saved_win
+    try:
+        counted = saved_win.result(timeout=8) if saved_win else False
+        return {"counted": counted, "turns": turns, **standing(player.leaderboard_key)}
+    except (LeaderboardUnavailable, TimeoutError) as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The leaderboard is not available") from e

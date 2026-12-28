@@ -56,7 +56,7 @@ export const post: BlogPost = {
         ],
       },
       after: [
-        'With around 40 rounds in a two-player game, somebody often sees a streak. The dice also have no memory. After ten rolls without a 6, the chance on the next roll is still 1 in 6.',
+        'With around 34 rounds in a two-player game, and an extra roll after every 6, somebody often sees a streak. The dice also have no memory. After ten rolls without a 6, the chance on the next roll is still 1 in 6.',
         'For what the dice mean for your chances of winning, see [the odds for every snake and ladder](/blog/ultimate-strategy-guide).',
       ],
     },

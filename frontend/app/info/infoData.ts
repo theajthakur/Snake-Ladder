@@ -32,6 +32,7 @@ export const infoPages: Record<string, InfoPage> = {
         paragraphs: [],
         listItems: [
           'Two to four players take turns to roll one dice.',
+          'A 6 gives you another roll.',
           'Move your token forward by the number you roll.',
           'Land on the bottom of a ladder and you climb to the top.',
           'Land on the head of a snake and you slide to its tail.',
@@ -76,15 +77,20 @@ export const infoPages: Record<string, InfoPage> = {
       {
         heading: 'Winning with an exact roll',
         paragraphs: [
-          'You must land exactly on 100. If your roll is too high, your token stays where it is and your turn ends. On 97, for example, you need a 3.',
+          'You must land exactly on 100. If your roll is too high, your token stays where it is. On 97, for example, you need a 3.',
           'Watch out for the snake on 99. It catches more players than any other, and you can see how often in [the odds for every snake](/blog/ultimate-strategy-guide).',
+        ],
+      },
+      {
+        heading: 'Roll a 6, roll again',
+        paragraphs: [
+          'Every 6 gives you another roll, even the 6 that brings you onto the board and even if you could not move. There is no limit, so three 6s in a row mean a fourth roll.',
         ],
       },
       {
         heading: 'House rules some families use',
         paragraphs: ['These are common around the world, but our game doesn’t use them:'],
         listItems: [
-          '**Roll again on a 6.** A 6 gives you an extra turn.',
           '**Three 6s in a row.** Your turn ends, or you go back to where you started it.',
           '**Bounce back.** If you roll too high near the end, you move to 100 and count the rest backwards.',
           '**Bumping.** If you land on another player, they go back to the start.',
@@ -99,7 +105,7 @@ export const infoPages: Record<string, InfoPage> = {
       },
       {
         question: 'Do you get another turn when you roll a 6?',
-        answer: 'Not in our game. It is a popular house rule, so agree on it before you start a board game at home.',
+        answer: 'Yes. Every 6 gives you another roll in our game. Some families play without this rule, so agree on it before you start a board game at home.',
       },
       {
         question: 'Is it Snake and Ladder or Snakes and Ladders?',
@@ -107,7 +113,7 @@ export const infoPages: Record<string, InfoPage> = {
       },
       {
         question: 'How long does a game take?',
-        answer: 'A two-player game lasts about 40 rounds on average on our board. Games vary a lot, because one snake can undo a whole climb.',
+        answer: 'A two-player game lasts about 34 rounds on average on our board. Games vary a lot, because one snake can undo a whole climb.',
       },
     ],
   },
@@ -150,6 +156,8 @@ export const infoPages: Record<string, InfoPage> = {
         paragraphs: [],
         listItems: [
           'Each player has 60 seconds to roll. After that the turn passes on.',
+          'A 6 gives you another roll.',
+          'The fastest winners of the day appear on the [leaderboard](/leaderboard).',
           'You can send five emoji reactions. There is no text chat, so children never see messages from strangers. They can still see other players’ nicknames.',
           'When someone wins, everyone can ask for a rematch. The room keeps score between games.',
         ],
@@ -287,13 +295,21 @@ export const infoPages: Record<string, InfoPage> = {
         ],
       },
       {
+        heading: 'The leaderboard',
+        paragraphs: [
+          'When you win an online game, we save your nickname, your number of turns, the number of players, the time, and a random ID from your browser. The ID gives you one place on the [leaderboard](/leaderboard) and is never shown to anyone.',
+          'Your nickname and turns can appear there in public. We delete daily results after about 35 days, and the results of daily winners after about 400 days. To remove your name sooner, [contact us](/contact).',
+        ],
+      },
+      {
         heading: 'What your browser stores',
         paragraphs: ['Your browser’s local storage keeps:'],
         listItems: [
           'your sound setting, board theme and cookie choices',
           'your current game, so that you can refresh the page',
           'your room code, player ID and a private key that proves the seat is yours',
-          'your wins and streaks against bots',
+          'your wins and streaks',
+          'a random ID for the leaderboard',
         ],
         listType: 'unordered',
         after: ['You can remove all of this by clearing the site data in your browser.'],
@@ -427,6 +443,8 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'December 2026',
         paragraphs: [],
         listItems: [
+          'A daily and a monthly [leaderboard](/leaderboard) for online games.',
+          'A 6 now gives you another roll, in every kind of game.',
           'Play now finds a waiting player, or starts a game with a bot.',
           'Rematches with a running score.',
           'Five emoji reactions.',

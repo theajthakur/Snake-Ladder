@@ -120,6 +120,10 @@ const FAQS = [
     answer: 'Not with Quick start, which is on by default. Turn it off when you set up a game to play the classic way.',
   },
   {
+    question: 'Is there a leaderboard?',
+    answer: 'Yes. Win an online game in as few turns as you can to reach [today’s top 20](/leaderboard).',
+  },
+  {
     question: 'Can I play on my phone?',
     answer: 'Yes. It works in the browser on Android phones, iPhones, tablets and computers, with nothing to download.',
   },
@@ -184,7 +188,7 @@ export default function HomePage() {
               </p>
             </div>
             <ol className="max-w-xl list-decimal space-y-5 pl-6 text-lg leading-relaxed">
-              <li>Take turns to roll the dice and move that many squares.</li>
+              <li>Take turns to roll the dice and move that many squares. A 6 gives you another roll.</li>
               <li>Stop at the bottom of a ladder and you climb to the top.</li>
               <li>Stop on a snake’s head and you slide down to its tail.</li>
               <li>Land exactly on 100 to win. Roll too high and you stay where you are.</li>
