@@ -1,8 +1,9 @@
 import React from 'react'
 import Link from 'next/link'
 import { CookieSettingsButton } from './ConsentDialog'
+import FooterVideo from './FooterVideo'
 
-const COLUMNS = [
+const LINK_GROUPS = [
   {
     title: 'Play',
     links: [
@@ -48,20 +49,27 @@ const SMALL_LINK = 'text-secondary-400 no-underline hover:text-board-400'
 export default function SiteFooter() {
   return (
     <footer className="w-full bg-secondary-950 px-5 py-14 text-secondary-300 print:hidden sm:px-10 lg:px-16">
-      <nav aria-label="Site" className="grid grid-cols-2 gap-x-8 gap-y-12 md:grid-cols-4">
-        {COLUMNS.map((column) => (
-          <div key={column.title}>
-            <p className="mb-4 text-base font-bold text-secondary-100">{column.title}</p>
-            <ul className="list-none space-y-3 p-0 text-base">
-              {column.links.map(([href, label]) => (
-                <li key={href}>
-                  <Link href={href} className="text-secondary-300 no-underline hover:text-board-400">{label}</Link>
-                </li>
+      <div className="grid gap-x-8 gap-y-12 md:grid-cols-3">
+        <nav aria-label="Site" className="grid grid-cols-2 gap-x-8 md:col-span-2">
+          {[LINK_GROUPS.slice(0, 2), LINK_GROUPS.slice(2)].map((groups) => (
+            <div key={groups[0].title} className="space-y-12">
+              {groups.map((group) => (
+                <div key={group.title}>
+                  <p className="mb-4 text-base font-bold text-secondary-100">{group.title}</p>
+                  <ul className="list-none space-y-3 p-0 text-base">
+                    {group.links.map(([href, label]) => (
+                      <li key={href}>
+                        <Link href={href} className="text-secondary-300 no-underline hover:text-board-400">{label}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
+            </div>
+          ))}
+        </nav>
+        <FooterVideo className="md:flex md:justify-end" />
+      </div>
       <div className="mt-14 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-secondary-800 pt-8 text-sm text-secondary-400">
         <span>© {new Date().getFullYear()} Snake &amp; Ladder Online</span>
         <span className="flex gap-8">
