@@ -100,7 +100,7 @@ const MORE = [
   },
   {
     title: 'Older than it looks',
-    text: 'The game began in India as a lesson about good and bad choices, long before it reached Europe.',
+    text: 'Snakes and Ladders began in India as a lesson about good and bad choices, long before it reached Europe.',
     href: '/blog/history-of-snakes-and-ladders',
     link: 'The history of the game',
   },
@@ -156,7 +156,7 @@ export default function HomePage() {
               Play Snake and Ladder online
             </h1>
             <p className="mb-10 max-w-md text-lg leading-relaxed text-secondary-300 sm:text-xl">
-              Start in seconds with friends, a bot or the person next to you. It’s free, with no download and no account.
+              The classic Snakes and Ladders game, ready in seconds. Play with friends, a bot or the person next to you. It’s free, with no download and no account.
             </p>
             <PlayButtons />
           </div>
@@ -168,7 +168,7 @@ export default function HomePage() {
 
       <main className="reading-page bg-white text-ink">
         <section className={SECTION}>
-          <h2 className={H2}>Three ways to play</h2>
+          <h2 className={H2}>Three ways to play Snakes and Ladders</h2>
           <div className="grid gap-14 lg:grid-cols-3">
             {WAYS_TO_PLAY.map((way) => <Topic key={way.href} {...way} />)}
           </div>
