@@ -23,6 +23,7 @@ import {
   findWinner,
   createRematch,
   createBotGame,
+  gameKind,
   type GameState,
 } from '@/app/_store/gameStore'
 import { resolveCell, snakeMap, ladderMap } from '@/app/data/boardData'
@@ -39,6 +40,7 @@ import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Re
 import ShareResult from '@/app/_components/ShareResult'
 import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
 import { trackEvent } from '@/lib/analytics'
+import { countOpenedShare, countPlay } from '@/lib/playStats'
 import { botReaction, thinkTime, type BotMoment } from '@/lib/bots'
 import { recordResult } from '@/lib/playerStats'
 import { reactionEmoji, type ReactionKey } from '@/lib/reactions'
@@ -86,7 +88,10 @@ export default function OfflinePlayPage() {
     const params = new URLSearchParams(window.location.search)
     if (params.has('play')) {
       const beat = Number(params.get('beat'))
-      setLinkGame({ ...createBotGame(), ...(Number.isInteger(beat) && beat > 0 && beat < 1000 && { beat }) })
+      // Our own pages link here too, without this mark
+      const fromShare = params.has('beat') || params.has('shared')
+      if (fromShare) countOpenedShare('result')
+      setLinkGame({ ...createBotGame(), ...(fromShare && { fromShare }), ...(Number.isInteger(beat) && beat > 0 && beat < 1000 && { beat }) })
       return
     }
     const s = loadGameState()
@@ -235,6 +240,7 @@ export default function OfflinePlayPage() {
         recordResult(!player.bot)
         notifyBot(player.bot ? 'won' : 'lost')
       }
+      countPlay(`finished.${gameKind(state)}`)
       trackEvent('game_finished', {
         mode: againstComputer ? 'computer' : 'offline',
         players: state.players.length,
@@ -267,6 +273,7 @@ export default function OfflinePlayPage() {
 
   const startNext = (next: GameState) => {
     const mode = next.players.some((p) => p.bot) ? 'computer' : 'offline'
+    countPlay(`started.${gameKind(next)}`)
     trackEvent('game_started', { mode, players: next.players.length })
     // Anything the last opponent was about to send belongs to the finished game
     botTimersRef.current.forEach(clearTimeout)
@@ -306,7 +313,7 @@ export default function OfflinePlayPage() {
         : winnerTurns === beat ? `You won in ${turnCount(winnerTurns)}, exactly like your friend.`
           : `You won in ${turnCount(winnerTurns)}. Your friend needed ${beat}.`
   const shareText = !winnerTurns || winner.bot
-    ? { text: 'I just lost to a bot at Snake & Ladder. Can you do better?', path: '/play/offline?play=1' }
+    ? { text: 'I just lost to a bot at Snake & Ladder. Can you do better?', path: '/play/offline?play=1&shared=1' }
     : {
         text: `${hasBot ? 'I' : winner.name} won Snake & Ladder in ${turnCount(winnerTurns)}. Can you beat that?`,
         path: `/play/offline?play=1&beat=${winnerTurns}`,

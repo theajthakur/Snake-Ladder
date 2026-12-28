@@ -23,6 +23,7 @@ import {
 import { randomNickname } from '@/lib/nicknames'
 import { loadPlayerToken, savePlayerToken } from '@/lib/playerSession'
 import { trackEvent } from '@/lib/analytics'
+import { countOnlinePlayer, countOpenedShare, countPlay } from '@/lib/playStats'
 import { recordResult } from '@/lib/playerStats'
 import { reactionEmoji, type ReactionKey } from '@/lib/reactions'
 
@@ -120,6 +121,7 @@ function OnlinePlayContent() {
     if (savedToken === null) {
       // Someone else's link: offer to join that room as a new player
       setInvitedTo(gid)
+      countOpenedShare('invite')
       return
     }
     setGameId(gid)
@@ -273,6 +275,7 @@ function OnlinePlayContent() {
     const key = `snl_started_${gameId}_${playerId}_${currentRound}`
     if (sessionStorage.getItem(key)) return
     sessionStorage.setItem(key, '1')
+    countOnlinePlayer()
     trackEvent('game_started', { mode: 'online', players: playerTotal })
   }, [started, currentRound, playerTotal, gameId, playerId])
 
@@ -376,6 +379,7 @@ function OnlinePlayContent() {
       trackEvent('room_left_waiting', { next: 'computer' })
     }
     saveGameState(createBotGame())
+    countPlay('started.computer')
     trackEvent('game_started', { mode: 'computer', players: 2 })
     router.push('/play/offline')
   }
@@ -563,7 +567,7 @@ function OnlinePlayContent() {
         text: !wonByOthersLeaving && squaresAway > 0 && squaresAway <= 20
           ? `I was ${squaresAway} ${squaresAway === 1 ? 'square' : 'squares'} from winning at Snake & Ladder. Can you do better?`
           : 'I just played Snake & Ladder. Fancy a game?',
-        path: '/play/offline?play=1',
+        path: '/play/offline?play=1&shared=1',
       }
 
   // Format data for standard UI components

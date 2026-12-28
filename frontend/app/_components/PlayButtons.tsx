@@ -7,6 +7,7 @@ import DailyLink from './DailyLink'
 import GamingButton, { buttonClass } from './GamingButton'
 import { createBotGame, saveGameState } from '@/app/_store/gameStore'
 import { trackEvent } from '@/lib/analytics'
+import { countPlay } from '@/lib/playStats'
 import { joinWaitingPlayer } from '@/lib/game'
 import { randomNickname } from '@/lib/nicknames'
 import { savePlayerToken } from '@/lib/playerSession'
@@ -22,6 +23,7 @@ export default function PlayButtons() {
     const match = await joinWaitingPlayer(randomNickname())
     if (!match) {
       saveGameState(createBotGame())
+      countPlay('started.computer')
       trackEvent('game_started', { mode: 'computer', players: 2 })
       router.push('/play/offline')
       return

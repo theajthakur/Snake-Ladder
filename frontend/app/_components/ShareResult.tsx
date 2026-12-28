@@ -3,6 +3,7 @@
 import React from 'react'
 import { MessageCircle } from 'lucide-react'
 import { trackEvent } from '@/lib/analytics'
+import { countPlay } from '@/lib/playStats'
 
 interface ShareResultProps {
   text: string
@@ -14,6 +15,7 @@ interface ShareResultProps {
 /** Sends a finished game to a friend on WhatsApp, with a link they can play straight away. */
 export default function ShareResult({ text, path, mode }: ShareResultProps) {
   const share = () => {
+    countPlay(mode === 'daily' ? 'shared.daily' : 'shared.result')
     trackEvent('result_shared', { mode })
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${window.location.origin}${path}`)}`, '_blank', 'noopener')
   }

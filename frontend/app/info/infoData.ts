@@ -280,7 +280,7 @@ export const infoPages: Record<string, InfoPage> = {
     category: 'legal',
     description:
       'What Snake & Ladder Online stores when you play, which cookies Google Analytics and AdSense may use, and how to change your choices.',
-    updated: '2026-12-28',
+    updated: '2026-12-29',
     sections: [
       {
         heading: 'No account needed',
@@ -317,6 +317,7 @@ export const infoPages: Record<string, InfoPage> = {
           'your wins and streaks',
           'a random ID for the leaderboard',
           'the secret key and streak of your daily challenge',
+          'the first and last day you played, and on how many days',
         ],
         listType: 'unordered',
         after: ['You can remove all of this by clearing the site data in your browser.'],
@@ -324,6 +325,7 @@ export const infoPages: Record<string, InfoPage> = {
       {
         heading: 'Analytics',
         paragraphs: [
+          'We count how many games are started, finished and shared, how many people play each day, and how many come back. We keep only daily totals, without names, IP addresses or IDs. To count returning players, your browser remembers the days listed above. If you reject analytics cookies, it doesn’t, and only the games themselves are counted.',
           'We use Google Analytics to see which pages and game modes people use. It loads only if you allow analytics cookies.',
         ],
       },

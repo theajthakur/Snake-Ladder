@@ -9,6 +9,7 @@ import QuickStartToggle from './QuickStartToggle'
 import { PLAYERS } from '@/app/data/players'
 import { createNewGame, saveGameState } from '@/app/_store/gameStore'
 import { trackEvent } from '@/lib/analytics'
+import { countPlay } from '@/lib/playStats'
 
 // In the order of the token colours
 const TEAMS = ['Red team', 'Blue team', 'Green team', 'Yellow team']
@@ -24,6 +25,7 @@ export default function ClassroomSetup() {
     e.preventDefault()
     const teams = PLAYERS.slice(0, count).map((p, i) => ({ id: p.id, name: names[i].trim() || TEAMS[i] }))
     saveGameState({ ...createNewGame(teams, quickStart), bigScreen: true })
+    countPlay('started.classroom')
     trackEvent('game_started', { mode: 'offline', players: count })
     router.push('/play/offline')
   }
