@@ -166,7 +166,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <main className="reading-page bg-white text-ink">
+      <main className="bg-page text-ink">
         <section className={SECTION}>
           <h2 className={H2}>Three ways to play Snakes and Ladders</h2>
           <div className="grid gap-14 lg:grid-cols-3">
@@ -174,7 +174,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className={`${SECTION} bg-secondary-50`}>
+        <section className={`${SECTION} bg-panel`}>
           <div className="grid gap-x-20 lg:grid-cols-2">
             <div>
               <h2 className="mb-6 text-3xl font-bold leading-tight sm:text-4xl">The rules in four lines</h2>

@@ -48,7 +48,7 @@ export default function OddsSimulator() {
           <select
             value={players}
             onChange={(e) => setPlayers(Number(e.target.value))}
-            className="min-h-12 rounded-lg border border-ink-muted bg-white px-4 text-base"
+            className="min-h-12 rounded-lg border border-ink-muted bg-panel px-4 text-base"
           >
             {[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}
           </select>
