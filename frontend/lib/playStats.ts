@@ -28,14 +28,39 @@ function read<T>(key: string): T | null {
   }
 }
 
-const isRobot = () => navigator.webdriver || /bot|crawl|spider|lighthouse|headless/i.test(navigator.userAgent)
+const isRobot = () => navigator.webdriver
+  || /bot|crawl|spider|lighthouse|headless|facebookexternalhit|facebookcatalog|meta-external|preview/i.test(navigator.userAgent)
 
-function send(body: object): void {
+/** Apps open shared links by themselves to show a preview, often as a normal browser. Only a person taps or types. */
+let touched = false
+let waiting: object[] = []
+const TOUCHES = ['pointerdown', 'keydown', 'click'] as const
+
+function onTouch(event: Event): void {
+  if (!event.isTrusted) return
+  touched = true
+  TOUCHES.forEach((type) => window.removeEventListener(type, onTouch, true))
+  waiting.forEach(post)
+  waiting = []
+}
+
+if (typeof window !== 'undefined') {
+  touched = navigator.userActivation?.hasBeenActive ?? false
+  if (!touched) TOUCHES.forEach((type) => window.addEventListener(type, onTouch, true))
+}
+
+function post(body: object): void {
   try {
     if (!isRobot()) navigator.sendBeacon(URL, JSON.stringify(body))
   } catch {
     // Counting must never disturb a game
   }
+}
+
+/** Waits for the first tap or key press. A page that is only loaded counts nothing. */
+function send(body: object): void {
+  if (touched) post(body)
+  else waiting.push(body)
 }
 
 /** Reported once a day, with the first game. Nothing is remembered for people who refused analytics. */
@@ -66,7 +91,7 @@ export function countPlay(name: Count): void {
 /** The server counts online games itself, but not who plays them. */
 export const countOnlinePlayer = countPlayer
 
-/** Someone followed a link that another player sent. */
+/** Someone followed a link that another player sent, and then used the page. */
 export function countOpenedShare(what: Shared): void {
   openedShare = true
   const [page] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
