@@ -2,19 +2,11 @@
 
 <a href="https://snakeladder.me" target="_blank" rel="noreferrer">
   <img
-    src="frontend/public/assets/banner-3-more.jpg"
+    src="frontend/public/assets/banner-900x300.gif"
     alt="3 MORE... YOU'RE OUT — Play Snake and Ladder online at snakeladder.me"
     width="900"
   />
 </a>
-
-<a href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game" target="_blank" rel="noreferrer">
-				<img
-					src="https://peerlist.io/api/v1/projects/embed/PRJHBARQADJDB8BK73O7ERP8D7KMQR?showUpvote=true&theme=light"
-					alt="Snake & Ladder - Online Multiplayer Game"
-					style="width: auto; height: 72px;"
-				/>
-			</a>
 
 A web-based digital implementation of the classic Snake and Ladder board game. The application supports offline local play and real-time online multiplayer lobbies.
 
@@ -163,3 +155,13 @@ The online multiplayer mode uses a server-authoritative design to ensure fair pl
         ├── api.ts              # Axios configuration
         └── game.ts             # API client functions
 ```
+
+---
+
+<a href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game" target="_blank" rel="noreferrer">
+  <img
+    src="https://peerlist.io/api/v1/projects/embed/PRJHBARQADJDB8BK73O7ERP8D7KMQR?showUpvote=true&theme=light"
+    alt="Snake & Ladder - Online Multiplayer Game"
+    height="44"
+  />
+</a>
