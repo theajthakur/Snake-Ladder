@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake & Ladder numbers</title>
+<style>
+  :root { color-scheme: dark; --bg:#122132; --line:#33475c; --text:#fff; --muted:#a9b7c7; --accent:#ffcb45; --s1:#3987e5; --s2:#d95926 }
+  * { box-sizing: border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 Figtree, "Segoe UI", system-ui, sans-serif }
+  main { max-width:1240px; margin:auto; padding:32px 24px 64px }
+  header { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between; margin-bottom:32px }
+  h1 { font-size:28px; margin:0; line-height:1.2 } h2 { font-size:19px; margin:0 0 2px }
+  p { margin:0 } .muted { color:var(--muted); font-size:15px }
+  .range { display:flex; flex-wrap:wrap; gap:8px }
+  button { min-height:40px; padding:0 16px; border:1px solid var(--line); border-radius:8px; background:none; color:var(--text); font:inherit; white-space:nowrap; cursor:pointer }
+  button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); font-weight:700 }
+  button:focus-visible, summary:focus-visible, .hit:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:24px; padding:24px 0; border-block:1px solid var(--line); margin-bottom:40px }
+  .tiles dt { color:var(--muted); font-size:15px } .tiles dd { margin:0; font-size:34px; font-weight:650; line-height:1.25 } .tiles small { display:block; font-size:14px; font-weight:400; color:var(--muted) }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:48px } @media (max-width:860px) { .grid { grid-template-columns:minmax(0,1fr) } }
+  .legend { display:flex; gap:18px; font-size:14px; color:var(--muted); margin:8px 0 } .legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px }
+  svg { display:block; width:100%; overflow:visible } svg text { fill:var(--muted); font-size:13px } svg .value { fill:var(--text) }
+  .hit { fill:transparent } .hit:hover, .hit:focus { fill:#ffffff12; outline-offset:-2px }
+  table { width:100%; border-collapse:collapse; margin-top:12px } th,td { text-align:right; padding:8px 0 8px 12px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums } th { color:var(--muted); font-weight:400; font-size:14px } th:first-child,td:first-child { text-align:left; padding-left:0; overflow-wrap:anywhere }
+  .bar { height:16px; border-radius:0 4px 4px 0; background:var(--s1) } td.track { width:34% }
+  details { margin-top:12px } summary { cursor:pointer; color:var(--muted); font-size:14px } .scroll { max-height:260px; overflow:auto }
+  #tip { position:fixed; pointer-events:none; background:#0c1825; border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:14px; white-space:pre-line; z-index:9 }
+  #note { margin-bottom:24px; padding:12px 16px; border:1px solid var(--accent); border-radius:8px } [hidden] { display:none !important }
+  footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line) }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Snake &amp; Ladder numbers</h1><p class="muted" id="updated" aria-live="polite">Loading...</p></div>
+    <div class="range" role="group" aria-label="Period"></div>
+  </header>
+  <p id="note" hidden></p>
+  <div id="content" hidden>
+    <dl class="tiles" id="tiles"></dl>
+    <div class="grid">
+      <section><h2>People per day</h2><p class="muted">One person is one browser</p><div id="people"></div></section>
+      <section><h2>Games per day</h2><p class="muted">Every type of game together</p><div id="games"></div></section>
+      <section><h2>Types of game</h2><p class="muted">Most played first</p><table id="kinds"></table></section>
+      <section><h2>Shares</h2><p class="muted">Sent by players, and links opened by others</p><table id="shares"></table></section>
+      <section><h2>People who came back</h2><p class="muted">Of the new players in this period</p><table id="returns"></table></section>
+      <section><h2>Latest online wins</h2><p class="muted">Real players only, India time</p><table id="latest"></table></section>
+    </div>
+    <footer class="muted" id="size"></footer>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script>
+const KINDS = { computer:'Against the computer', online_friends:'Online, private room', online_public:'Online, public room', one_device:'Same device', share_link:'From a shared result', daily:'Daily challenge', classroom:'Classroom' }
+const SHARES = { result:'Game result', daily:'Daily challenge', invite:'Room invite' }
+const RANGES = [[1,'Today'],[7,'7 days'],[30,'30 days'],[90,'90 days']]
+const $ = (id) => document.getElementById(id)
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const svg = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e }
+const num = (n) => n.toLocaleString('en-IN')
+const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : '-'
+const addDays = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10)
+const short = (day) => new Date(day).toLocaleDateString('en-GB', { day:'numeric', month:'short', timeZone:'UTC' })
+let range = 7, data = null
+
+for (const [days, label] of RANGES) document.querySelector('.range').append(
+  el('button', { type:'button', textContent:label, onclick:() => { range = days; render() } }))
+
+function showTip(e, text) {
+  const tip = $('tip'), box = e.target.getBoundingClientRect()
+  tip.textContent = text; tip.hidden = false
+  const x = e.clientX ?? box.left + box.width / 2, y = e.clientY ?? box.top + 20
+  tip.style.left = `${Math.max(8, Math.min(x + 14, innerWidth - tip.offsetWidth - 8))}px`
+  tip.style.top = `${Math.max(8, Math.min(y + 14, innerHeight - tip.offsetHeight - 8))}px`
+}
+
+function table(node, head, rows) {
+  const cell = (c) => c instanceof Node ? el('td', { className:'track' }, c) : el('td', { textContent:c })
+  node.replaceChildren(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { textContent:h, scope:'col' })))),
+    el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map(cell)))))
+}
+
+/** Columns per day: stacked, or side by side. */
+function columns(node, days, series, stacked) {
+  const W = Math.max(300, node.clientWidth), H = 230, left = 38, bottom = 26, top = 18, plot = H - bottom - top
+  const totals = days.map((d) => stacked ? series.reduce((s, x) => s + x.value(d), 0) : Math.max(...series.map((x) => x.value(d))))
+  const peak = Math.max(4, ...totals), rough = peak / 4, unit = 10 ** Math.floor(Math.log10(rough))
+  const step = Math.max(1, [1, 2, 5, 10].map((m) => m * unit).find((s) => s >= rough)), max = Math.ceil(peak / step) * step
+  const y = (v) => top + plot * (1 - v / max), slot = (W - left) / days.length
+  const chart = svg('svg', { viewBox:`0 0 ${W} ${H}`, height:H, role:'group', 'aria-label':series.map((s) => s.name).join(' and ') + ' per day' })
+  for (let v = 0; v <= max; v += step) {
+    chart.append(svg('line', { x1:left, x2:W, y1:y(v), y2:y(v), stroke:'#33475c' }), svg('text', { x:left - 8, y:y(v) + 4, 'text-anchor':'end' }, num(v)))
+  }
+  const gap = slot > 6 ? 2 : 0, group = stacked ? 1 : series.length
+  const width = Math.max(1, Math.min(24, (slot * 0.7 - gap * (group - 1)) / group))
+  const labelEvery = Math.ceil(56 / slot), highest = totals.indexOf(Math.max(...totals))
+  days.forEach((d, i) => {
+    const mid = left + slot * (i + 0.5)
+    let base = 0
+    const last = series.findLastIndex((s) => s.value(d) > 0)
+    series.forEach((s, k) => {
+      const v = s.value(d)
+      if (!v) return
+      const x = stacked ? mid - width / 2 : mid - (group * width + gap * (group - 1)) / 2 + k * (width + gap)
+      const y1 = y(base + v), y0 = y(base) - (stacked && base ? gap : 0), h = Math.max(1, y0 - y1)
+      const r = !stacked || k === last ? Math.min(4, width / 2, h) : 0
+      chart.append(svg('path', { fill:s.color, d:`M${x},${y1 + h}V${y1 + r}q0,${-r} ${r},${-r}h${width - 2 * r}q${r},0 ${r},${r}V${y1 + h}z` }))
+      if (stacked) base += v
+    })
+    if (i === highest && totals[i]) chart.append(svg('text', { class:'value', x:mid, y:y(totals[i]) - 6, 'text-anchor':'middle' }, num(totals[i])))
+    if ((days.length - 1 - i) % labelEvery === 0) chart.append(svg('text', { x:Math.min(mid, W - 18), y:H - 6, 'text-anchor':'middle' }, short(d)))
+    const text = [short(d), ...series.map((s) => `${s.name}: ${num(s.value(d))}`)].join('\n')
+    const hit = svg('rect', { class:'hit', x:left + slot * i, y:top, width:slot, height:plot, tabindex:0, role:'img', 'aria-label':text.replaceAll('\n', ', ') })
+    hit.onpointermove = hit.onfocus = (e) => showTip(e, text)
+    hit.onpointerleave = hit.onblur = () => { $('tip').hidden = true }
+    chart.append(hit)
+  })
+  const legend = el('div', { className:'legend' }, ...series.map((s) => { const i = el('i'); i.style.background = s.color; return el('span', {}, i, s.name) }))
+  const list = el('table'), open = node.querySelector('details')?.open ?? false
+  table(list, ['Day', ...series.map((s) => s.name)], days.toReversed().map((d) => [short(d), ...series.map((s) => num(s.value(d)))]))
+  node.replaceChildren(legend, chart, el('details', { open }, el('summary', { textContent:'Show as a table' }), el('div', { className:'scroll' }, list)))
+}
+
+function render() {
+  document.querySelectorAll('.range button').forEach((b, i) => b.setAttribute('aria-pressed', RANGES[i][0] === range))
+  if (!data) return
+  const byDay = {}
+  for (const { day, name, total } of data.counts) (byDay[day] ??= {})[name] = total
+  const started = data.counts[0]?.day ?? data.today
+  // Days from before counting began would look like days without players
+  const first = [addDays(data.today, 1 - range), started].sort().at(-1)
+  const days = []
+  for (let d = first; d <= data.today; d = addDays(d, 1)) days.push(d)
+  const on = (d, name) => byDay[d]?.[name] ?? 0
+  const group = (d, step) => Object.entries(byDay[d] ?? {}).reduce((s, [n, v]) => n.startsWith(step + '.') ? s + v : s, 0)
+  const sum = (f, list = days) => list.reduce((s, d) => s + f(d), 0)
+  const of = (name) => sum((d) => on(d, name))
+
+  const fresh = of('players.new'), back = of('players.returning'), games = sum((d) => group(d, 'started')), done = sum((d) => group(d, 'finished'))
+  const sent = sum((d) => group(d, 'shared')), opened = sum((d) => group(d, 'opened'))
+  const wins = data.wins.filter((w) => w.day > addDays(data.today, -range)).reduce((s, w) => s + w.wins, 0)
+  const tiles = [
+    ['New players', num(fresh), 'first time here'],
+    [range === 1 ? 'Returning players' : 'Return visits', num(back), range === 1 ? 'played before' : 'counted once a day'],
+    ['Games started', num(games), fresh + back ? `${(games / (fresh + back)).toFixed(1)} per person and day` : ''],
+    ['Games finished', pct(done, games), `${num(done)} games`],
+    ['Shares', num(sent), `${num(opened)} links opened`],
+    ['New from shares', num(of('players.new_from_share')), fresh ? `${pct(of('players.new_from_share'), fresh)} of new players` : ''],
+    ['Online wins', num(wins), 'real players'],
+  ]
+  $('tiles').replaceChildren(...tiles.map(([label, value, hint]) => el('div', {}, el('dt', { textContent:label }), el('dd', {}, value, el('small', { textContent:hint })))))
+
+  columns($('people'), days, [{ name:'New', color:'var(--s1)', value:(d) => on(d, 'players.new') }, { name:'Returning', color:'var(--s2)', value:(d) => on(d, 'players.returning') }], true)
+  columns($('games'), days, [{ name:'Started', color:'var(--s1)', value:(d) => group(d, 'started') }, { name:'Finished', color:'var(--s2)', value:(d) => group(d, 'finished') }], false)
+
+  const kinds = Object.keys(KINDS).map((k) => ({ k, s:of(`started.${k}`), f:of(`finished.${k}`) })).sort((a, b) => b.s - a.s)
+  table($('kinds'), ['Type', '', 'Started', 'Share', 'Finished'], kinds.map(({ k, s, f }) => {
+    const bar = el('div', { className:'bar' }); bar.style.width = `${kinds[0].s ? 100 * s / kinds[0].s : 0}%`
+    return [KINDS[k], bar, num(s), pct(s, games), pct(f, s)]
+  }))
+  table($('shares'), ['What', 'Sent', 'Opened'], Object.entries(SHARES).map(([k, label]) => [label, num(of(`shared.${k}`)), num(of(`opened.${k}`))]))
+  // Only people whose day has come and gone can be judged
+  const returned = (label, name, n) => {
+    const due = days.filter((d) => addDays(d, n) < data.today || (name === 'ever' && d < data.today))
+    const people = sum((d) => on(d, 'players.new'), due), came = sum((d) => on(d, `came_back.${name}`), due)
+    return [label, people ? num(people) : 'Too early', people ? num(came) : '', pct(came, people)]
+  }
+  table($('returns'), ['When', 'New players', 'Came back', 'Rate'], [returned('Any later day', 'ever', 1), returned('The next day', 'day_1', 1), returned('After 7 days', 'day_7', 7), returned('After 30 days', 'day_30', 30)])
+  table($('latest'), ['Player', 'Turns', 'Players', 'When'], data.latest.map((w) => [w.name, w.turns, w.players, `${short(w.at.slice(0, 10))}, ${w.at.slice(11, 16)}`]))
+  $('size').textContent = `These totals use ${num(data.stats_rows)} rows and ${num(Math.round(data.stats_bytes / 1024))} KB. The whole database is ${(data.database_bytes / 1048576).toFixed(1)} MB. Counting began on ${short(started)}. New counts can take 5 minutes to appear.`
+  $('note').hidden = data.counts.length > 0
+  if (!data.counts.length) $('note').textContent = 'Nothing has been counted yet. The first numbers appear a few minutes after someone plays on the live site.'
+}
+
+async function load() {
+  try {
+    const answer = await fetch('/data')
+    const body = await answer.json().catch(() => ({}))
+    if (!answer.ok) throw new Error(body.detail || 'The dashboard could not read the database.')
+    data = body
+    $('content').hidden = false
+    render()
+    $('updated').textContent = `Updated at ${new Date().toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' })}`
+  } catch (e) {
+    $('note').hidden = false
+    $('note').textContent = e instanceof TypeError ? 'The dashboard program has stopped. Start it again to see new numbers.' : e.message
+    if (!data) $('updated').textContent = 'No data'
+  }
+}
+addEventListener('resize', render)
+render(); load()
+setInterval(() => { if (!document.hidden) load() }, 120_000)
+</script>
+</body>
+</html>
