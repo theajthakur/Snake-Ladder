@@ -1,5 +1,13 @@
 # Snake and Ladder Multiplayer
 
+<a href="https://snakeladder.me" target="_blank" rel="noreferrer">
+  <img
+    src="frontend/public/assets/banner-3-more.jpg"
+    alt="3 MORE... YOU'RE OUT — Play Snake and Ladder online at snakeladder.me"
+    width="900"
+  />
+</a>
+
 <a href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game" target="_blank" rel="noreferrer">
 				<img
 					src="https://peerlist.io/api/v1/projects/embed/PRJHBARQADJDB8BK73O7ERP8D7KMQR?showUpvote=true&theme=light"

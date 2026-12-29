@@ -5,6 +5,7 @@ import HeroBoard from '@/app/_components/HeroBoard'
 import FaqList from '@/app/_components/FaqList'
 import JsonLd from '@/app/_components/JsonLd'
 import PlayButtons from '@/app/_components/PlayButtons'
+import PromoBanner from '@/app/_components/PromoBanner'
 import RichText from '@/app/_components/RichText'
 import SiteFooter from '@/app/_components/SiteFooter'
 import SiteHeader from '@/app/_components/SiteHeader'
@@ -200,6 +201,9 @@ export default function HomePage() {
           <h2 className={H2}>More about the game</h2>
           <div className="grid gap-x-20 gap-y-16 md:grid-cols-2">
             {MORE.map((topic) => <Topic key={topic.href} {...topic} />)}
+          </div>
+          <div className="mt-20 max-w-4xl">
+            <PromoBanner />
           </div>
         </section>
 

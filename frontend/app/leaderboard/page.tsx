@@ -3,6 +3,7 @@ import Link from 'next/link'
 import FaqList, { type Faq } from '@/app/_components/FaqList'
 import JsonLd from '@/app/_components/JsonLd'
 import LeaderboardTables from '@/app/_components/LeaderboardTables'
+import PromoBanner from '@/app/_components/PromoBanner'
 import ReadingPage from '@/app/_components/ReadingPage'
 import type { Leaderboard } from '@/lib/leaderboard'
 import { breadcrumbSchema, pageMetadata } from '@/lib/site'
@@ -70,6 +71,9 @@ export default async function LeaderboardPage() {
           <Link href="/play/online" className="inline-block rounded-lg bg-board-500 px-6 py-3 text-lg font-bold text-secondary-900 no-underline hover:bg-board-400">Play online</Link>
         </div>
         <LeaderboardTables initial={board} />
+        <div className="mt-20 max-w-4xl">
+          <PromoBanner />
+        </div>
         <section className="mt-24 max-w-2xl">
           <h2 className="mb-6 text-2xl font-bold">How it works</h2>
           <FaqList faqs={FAQS} />

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { allBlogPosts } from '@/app/blog/data/blogRegistry'
 import AdSense from '@/app/_components/AdSense'
 import JsonLd from '@/app/_components/JsonLd'
+import PromoBanner from '@/app/_components/PromoBanner'
 import ReadingPage from '@/app/_components/ReadingPage'
 import { formatDate } from '@/lib/formatDate'
 import { breadcrumbSchema, pageMetadata } from '@/lib/site'
@@ -40,6 +41,9 @@ export default function BlogPage() {
             </li>
           ))}
         </ul>
+        <div className="mt-16">
+          <PromoBanner />
+        </div>
       </div>
     </ReadingPage>
   )
