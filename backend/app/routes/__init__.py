@@ -554,4 +554,4 @@ def challenge_guess_endpoint(request: ChallengeGuessRequestBody):
     tags=["Daily challenge"]
 )
 def daily_player_online_endpoint():
-    return {"online": dynamic_number() if os.getenv("MODE") == "DEV" else None}
+    return {"online": dynamic_number()}
