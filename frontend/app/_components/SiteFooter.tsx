@@ -76,12 +76,7 @@ export default function SiteFooter() {
         <FooterVideo className="md:flex md:justify-end lg:row-span-2" />
         <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-secondary-800 pt-8 text-sm text-secondary-400 md:col-span-3 lg:col-span-1 lg:self-end lg:pt-6">
           <span>© {new Date().getFullYear()} Snake &amp; Ladder Online</span>
-          <span className="flex gap-8">
-            <CookieSettingsButton className={`cursor-pointer border-0 bg-transparent p-0 text-sm ${SMALL_LINK}`} />
-            <a href="https://peerlist.io/theajthakur/project/snake--ladder--online-multiplayer-game" rel="noreferrer" className={SMALL_LINK}>
-              Peerlist
-            </a>
-          </span>
+          <CookieSettingsButton className={`cursor-pointer border-0 bg-transparent p-0 text-sm ${SMALL_LINK}`} />
         </div>
       </div>
     </footer>

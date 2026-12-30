@@ -9,7 +9,7 @@ import JsonLd from '@/app/_components/JsonLd'
 import ReadNext from '@/app/_components/ReadNext'
 import ReadingPage from '@/app/_components/ReadingPage'
 import { formatDate } from '@/lib/formatDate'
-import { CREATOR, ORGANIZATION_ID, OG_IMAGE, SITE_NAME, SITE_URL, breadcrumbSchema, faqSchema, pageMetadata } from '@/lib/site'
+import { ORGANIZATION_ID, OG_IMAGE, SITE_NAME, SITE_URL, breadcrumbSchema, faqSchema, pageMetadata } from '@/lib/site'
 
 // Static params to pre-render all registered blog posts during build time
 export async function generateStaticParams() {
@@ -45,7 +45,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     image: `${SITE_URL}${OG_IMAGE.url}`,
     datePublished: post.publishDate,
     dateModified: post.updatedDate,
-    author: CREATOR,
+    author: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: SITE_NAME, url: `${SITE_URL}/about` },
     publisher: {
       '@type': 'Organization',
       '@id': ORGANIZATION_ID,
@@ -79,7 +79,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </section>
 
         <p className="mb-0 mt-14 text-base leading-relaxed text-ink-muted">
-          Published by <Link href="/about" className="text-link underline underline-offset-4">Vijay Singh</Link>, who makes Snake &amp; Ladder Online.
+          Published by <Link href="/about" className="text-link underline underline-offset-4">Snake &amp; Ladder Online</Link>.
           First published {formatDate(post.publishDate)}. Spotted a mistake?{' '}
           <Link href="/contact" className="text-link underline underline-offset-4">Tell us</Link>.
         </p>

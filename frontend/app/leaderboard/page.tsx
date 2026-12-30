@@ -39,7 +39,7 @@ const FAQS: Faq[] = [
   },
   {
     question: 'Can I remove my name?',
-    answer: 'Yes. [Contact me](/contact) with the nickname and the day.',
+    answer: 'Yes. [Contact us](/contact) with the nickname and the day.',
   },
 ]
 

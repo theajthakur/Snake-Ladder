@@ -239,17 +239,17 @@ export const infoPages: Record<string, InfoPage> = {
   'about': {
     slug: 'about',
     title: 'About Snake & Ladder Online',
-    metaTitle: 'About Snake & Ladder Online | Made by Vijay Singh',
+    metaTitle: 'About Snake & Ladder Online: Free Browser Board Game',
     category: 'guides',
     description:
-      'Snake & Ladder Online is a free browser version of the classic board game, made by Vijay Singh. Open it and play: no login and no download.',
-    updated: '2026-12-28',
+      'Snake & Ladder Online is a free browser version of the classic board game. Open it and play with friends or a bot: no login and no download.',
+    updated: '2026-12-30',
     sections: [
       {
-        heading: 'Why I made it',
+        heading: 'Why we made it',
         paragraphs: [
-          'I built this game so that people can play Snake and Ladder quickly. It opens in a browser and starts in seconds, with no app to install and no account to create.',
-          'That is still the rule for everything I add: if it gets between you and the first roll, I leave it out.',
+          'We built this game so that people can play Snake and Ladder quickly. It opens in a browser and starts in seconds, with no app to install and no account to create.',
+          'That is still the rule for everything we add: if it gets between you and the first roll, we leave it out.',
         ],
       },
       {
@@ -265,10 +265,9 @@ export const infoPages: Record<string, InfoPage> = {
         listType: 'unordered',
       },
       {
-        heading: 'Who makes it',
+        heading: 'How we check our guides',
         paragraphs: [
-          'I’m Vijay Singh, a freelance web developer. I make this game and publish its guides. You can see my other work on [my portfolio](https://dev.vijstack.com) and [GitHub](https://github.com/theajthakur), or find me on [LinkedIn](https://www.linkedin.com/in/theajthakur).',
-          'The figures in the [odds guide](/blog/ultimate-strategy-guide) are calculated from the board you play on. When a guide repeats a claim from elsewhere, it links to the source or says that it isn’t proven. If you find a mistake, please [tell me](/contact).',
+          'The figures in the [odds guide](/blog/ultimate-strategy-guide) are calculated from the board you play on. When a guide repeats a claim from elsewhere, it links to the source or says that it isn’t proven. If you find a mistake, please [tell us](/contact).',
         ],
       },
     ],

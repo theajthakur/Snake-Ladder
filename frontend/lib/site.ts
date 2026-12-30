@@ -3,9 +3,11 @@ import type { Metadata } from 'next'
 export const SITE_URL = (process.env.NEXT_PUBLIC_FRONTEND_URL || 'https://www.snakeladder.me').replace(/\/$/, '')
 export const SITE_NAME = 'Snake & Ladder Online'
 
-export const HOME_TITLE = '🐍 Play Snake & Ladder Online - Multiplayer Board Game 🎲'
+// Leads with "snakes and ladders online", the search with the most impressions and a low click rate.
+// "Multiplayer" stays because those searches already rank in the top 3.
+export const HOME_TITLE = '🐍 Snakes and Ladders Online - Free Multiplayer Snake & Ladder'
 export const HOME_DESCRIPTION =
-  'Play Snake and Ladder online for free. Start instantly against a bot, invite friends to a private multiplayer room, or share one screen. No download, no sign-up.'
+  'Play Snake and Ladder online free. Send friends a link for a 2, 3 or 4 player game, or play the computer right away. No download, no sign-up.'
 
 export const OG_IMAGE = {
   url: '/share-card.jpg',
@@ -38,18 +40,6 @@ export function pageMetadata({ path, title, description, published, modified, lo
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`
 
-/** The person who makes and publishes the site, for structured data. */
-export const CREATOR = {
-  '@type': 'Person',
-  '@id': `${SITE_URL}/about#vijay-singh`,
-  name: 'Vijay Singh',
-  url: `${SITE_URL}/about`,
-  sameAs: [
-    'https://github.com/theajthakur',
-    'https://www.linkedin.com/in/theajthakur',
-    'https://dev.vijstack.com',
-  ],
-}
 export const WEBSITE_ID = `${SITE_URL}/#website`
 
 /** Breadcrumb trail for structured data. Home is added for you. */
