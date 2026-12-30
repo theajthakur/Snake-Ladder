@@ -44,3 +44,6 @@ next-env.d.ts
 # python
 __pycache__/
 *.py[cod]
+
+# Search Console exports
+/reports/
