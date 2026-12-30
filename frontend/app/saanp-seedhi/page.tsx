@@ -12,7 +12,7 @@ const PATH = '/saanp-seedhi'
 
 export const metadata = pageMetadata({
   path: PATH,
-  title: 'सांप सीढ़ी गेम ऑनलाइन खेलें (Saanp Seedhi Game)',
+  title: 'Saanp Seedhi Game Online: सांप सीढ़ी मुफ़्त खेलें',
   description:
     'सांप सीढ़ी ऑनलाइन मुफ़्त खेलें। दोस्तों के साथ, बॉट के साथ या एक ही फ़ोन पर 4 खिलाड़ी तक। कोई डाउनलोड या अकाउंट नहीं। जानिए Saanp Seedhi कैसे खेलते हैं।',
   locale: 'hi_IN',
@@ -71,6 +71,10 @@ const FAQS: Faq[] = [
   {
     question: 'सांप सीढ़ी को अंग्रेज़ी में क्या कहते हैं?',
     answer: 'अंग्रेज़ी में इसे Snakes and Ladders या Snake and Ladder कहते हैं। अमेरिका में इसका एक रूप Chutes and Ladders के नाम से मिलता है।',
+  },
+  {
+    question: 'Saanp Seedhi की सही स्पेलिंग क्या है?',
+    answer: 'अंग्रेज़ी अक्षरों में लोग इसे Saanp Seedhi, Saanp Seedi, Sap Sidi या Sap Seedi लिखते हैं। सब एक ही खेल के नाम हैं।',
   },
   {
     question: 'क्या अकेले भी खेल सकते हैं?',
