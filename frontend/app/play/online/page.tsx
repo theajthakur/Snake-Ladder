@@ -456,7 +456,7 @@ function OnlinePlayContent() {
   // Opened from a friend's invite link
   if (invitedTo && !playerId) {
     return (
-      <LobbyShell title="You’re invited to play" intro={`Snake & Ladder, room ${invitedTo}`}>
+      <LobbyShell back title="You’re invited to play" intro={`Snake & Ladder, room ${invitedTo}`}>
         <form onSubmit={(e) => { e.preventDefault(); handleJoin(invitedTo, 'link') }} className="space-y-8">
           <div>
             <label htmlFor="invite-name" className={LABEL}>Your nickname</label>
@@ -687,7 +687,7 @@ export default function OnlinePlayPage() {
   return (
     <Suspense
       fallback={
-        <LobbyShell withGuide title="Snake & Ladder multiplayer" intro="Loading..." />
+        <LobbyShell withGuide back title="Snake & Ladder multiplayer" intro="Loading..." />
       }
     >
       <DebugMode screen="online"><OnlinePlayContent /></DebugMode>

@@ -130,7 +130,7 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'Create a room',
         paragraphs: [],
         listItems: [
-          'On the [home page](/), tap **Play with friends** and choose **Create a room**.',
+          'On the [home page](/), tap **Play online with friends** and choose **Create a room**.',
           'Type a nickname and choose 2, 3 or 4 players.',
           'Choose who can join. **Friends only** needs your link or code. **Anyone** also shows your room to other players.',
           'In the waiting room, tap **WhatsApp** or **Copy link** and send it to your friends.',
@@ -142,13 +142,13 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'Join a friend’s room',
         paragraphs: [
           'Tap the link your friend sent, type a nickname, and tap **Join game**.',
-          'If you have a code instead, tap **Play with friends**, choose **Join a room**, and type the code. The same screen lists open rooms that anyone can join.',
+          'If you have a code instead, tap **Play online with friends**, choose **Join a room**, and type the code. The same screen lists open rooms that anyone can join.',
         ],
       },
       {
         heading: 'Play with someone new',
         paragraphs: [
-          'Tap **Play now** on the home page. If another player is waiting in an open room, you join them. If nobody is waiting, you play a bot straight away. Bots always have “(bot)” after their name, so you know who you are playing.',
+          'Tap **Play online with friends**, choose **Join a room**, and join any room in the list of open rooms. If nobody is waiting, tap **vs Computer** to play a bot straight away. Bots always have “(bot)” after their name, so you know who you are playing.',
         ],
       },
       {
@@ -208,11 +208,11 @@ export const infoPages: Record<string, InfoPage> = {
       },
       {
         question: 'Can two players use the same phone?',
-        answer: 'Yes. Choose [Share one device](/play/offline) and pass the phone after each turn. Up to four people can play.',
+        answer: 'Yes. Choose [This device](/play/offline) and pass the phone after each turn. Up to four people can play.',
       },
       {
         question: 'Can I play against the computer?',
-        answer: 'Yes. Tap Play now. If no other player is waiting, you play a bot, which always has “(bot)” after its name.',
+        answer: 'Yes. Tap **vs Computer** and you play a bot, which always has “(bot)” after its name.',
       },
       {
         question: 'How many people can play?',
@@ -257,8 +257,8 @@ export const infoPages: Record<string, InfoPage> = {
         paragraphs: [],
         listItems: [
           '[Play online with friends](/play/online) in a private room for 2 to 4 players.',
-          '[Share one device or play a bot](/play/offline).',
-          'Meet another player with **Play now** when someone is waiting.',
+          '[Share one device](/play/offline), or play against the computer.',
+          'Meet someone new in an open [online room](/play/online).',
           '[Print a board](/printable-snake-and-ladder-board), or design your own.',
           'Turn on Quick start, or play the classic way and roll a 6 to begin.',
         ],
@@ -464,7 +464,7 @@ export const infoPages: Record<string, InfoPage> = {
           'A page about [Saanp Seedhi in Hindi](/saanp-seedhi).',
           'A daily and a monthly [leaderboard](/leaderboard) for online games.',
           'A 6 now gives you another roll, in every kind of game.',
-          'Play now finds a waiting player, or starts a game with a bot.',
+          'One tap to play the computer, or to switch between online and one-device games.',
           'Rematches with a running score.',
           'Five emoji reactions.',
           'Invite links you can send on WhatsApp.',

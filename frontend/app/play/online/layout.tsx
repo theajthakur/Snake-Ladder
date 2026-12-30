@@ -38,7 +38,7 @@ const FAQS = [
   },
   {
     question: 'Can I play if nobody I know is online?',
-    answer: 'Yes. Tap Play now on the [home page](/). You join a waiting player if there is one, or play a bot.',
+    answer: 'Yes. Tap **vs Computer** at the top to play right away. Or choose **Join a room** to see open rooms with a free seat.',
   },
   {
     question: 'Can we play on one phone instead?',

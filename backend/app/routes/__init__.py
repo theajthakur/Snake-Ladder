@@ -1,4 +1,5 @@
 import asyncio
+import os
 from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, Request, Response, status
 from pydantic import ValidationError
@@ -7,6 +8,7 @@ from app.utils.game import start_game, join_game, leave_game, request_rematch, s
 from app.utils.challenge import get_challenge, play_challenge
 from app.utils.database import SCHEMA, DatabaseUnavailable, database
 from app.utils.leaderboard import public_board, standing
+from app.utils.mock_players import dynamic_number
 from app.utils.play_stats import count_from_browser, count_player, save_counts
 from .schemas import (
     StartGameRequestBody,
@@ -34,6 +36,7 @@ from .schemas import (
     PlayedRequestBody,
     FeedbackRequestBody,
     FeedbackResponse,
+    PlayersOnlineResponse,
 )
 
 api_router = APIRouter()
@@ -541,3 +544,14 @@ def challenge_guess_endpoint(request: ChallengeGuessRequestBody):
         return play_challenge(request.guess, request.token)
     except DatabaseUnavailable as e:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The daily challenge is not available") from e
+
+
+@api_router.get(
+    "/daily-player-online",
+    response_model=PlayersOnlineResponse,
+    summary="People playing now",
+    description="A test number while MODE=DEV. Otherwise null, until real players are counted here.",
+    tags=["Daily challenge"]
+)
+def daily_player_online_endpoint():
+    return {"online": dynamic_number() if os.getenv("MODE") == "DEV" else None}

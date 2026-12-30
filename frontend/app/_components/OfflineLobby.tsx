@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { ChoiceGroup, FIELD, LABEL } from './FormControls'
 import GamingButton from './GamingButton'
+import { ComputerSwitch, OnlineSwitch } from './LobbyBar'
 import LobbyShell from './LobbyShell'
 import PlayerToken from './PlayerToken'
 import QuickStartToggle from './QuickStartToggle'
@@ -30,7 +31,13 @@ export default function OfflineLobby({ onStart, onContinue }: OfflineLobbyProps)
   }
 
   return (
-    <LobbyShell withGuide title="Snake & Ladder on one device" intro="Pass it on after every turn, or play a bot on your own.">
+    <LobbyShell
+      withGuide
+      back
+      switches={<><OnlineSwitch /><ComputerSwitch onClick={() => onStart(createBotGame())} /></>}
+      title="Snake & Ladder on one device"
+      intro="Everyone shares this screen. Pass it on after every turn."
+    >
       {onContinue && (
         <GamingButton onClick={onContinue} theme="secondary" className="mb-10 w-full">Continue your last game</GamingButton>
       )}
@@ -61,10 +68,7 @@ export default function OfflineLobby({ onStart, onContinue }: OfflineLobbyProps)
           </div>
         </div>
         <QuickStartToggle checked={quickStart} onChange={setQuickStart} />
-        <div className="space-y-4">
-          <GamingButton type="submit" size="xl" className="w-full">Start game</GamingButton>
-          <GamingButton onClick={() => onStart(createBotGame())} theme="secondary" className="w-full">Play a bot</GamingButton>
-        </div>
+        <GamingButton type="submit" size="xl" className="w-full">Start game</GamingButton>
       </form>
     </LobbyShell>
   )
