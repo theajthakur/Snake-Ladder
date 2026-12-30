@@ -10,7 +10,7 @@ import RichText from '@/app/_components/RichText'
 import SiteFooter from '@/app/_components/SiteFooter'
 import SiteHeader from '@/app/_components/SiteHeader'
 import {
-  CREATOR, HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, ORGANIZATION_ID, SITE_NAME, SITE_URL, WEBSITE_ID, pageMetadata,
+  HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, ORGANIZATION_ID, SITE_NAME, SITE_URL, WEBSITE_ID, pageMetadata,
 } from '@/lib/site'
 
 export const metadata = pageMetadata({ path: '/', title: HOME_TITLE, description: HOME_DESCRIPTION })
@@ -31,7 +31,6 @@ const schema = {
     {
       '@type': 'Organization',
       '@id': ORGANIZATION_ID,
-      founder: CREATOR,
       name: SITE_NAME,
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/icon-512.png`,
@@ -64,7 +63,7 @@ const WAYS_TO_PLAY = [
     title: 'With friends online',
     text: 'Create a private Snake and Ladder multiplayer room for 2, 3 or 4 players and send the link on WhatsApp. Your friends join from any phone or computer.',
     href: '/play/online',
-    link: 'Open a room',
+    link: 'Play Snake and Ladder with friends',
   },
   {
     title: 'Against the computer',
@@ -109,12 +108,16 @@ const MORE = [
 
 const FAQS = [
   {
-    question: 'Is this Snake and Ladder game free?',
+    question: 'Can I play Snakes and Ladders online for free?',
     answer: 'Yes. Every way to play is free, and you don’t need an account.',
   },
   {
     question: 'How do I play Snake and Ladder online with friends?',
     answer: 'Tap Play with friends and create a room. Send the link, and the game starts when everyone has joined. Here is [the full guide](/multiplayer-guide).',
+  },
+  {
+    question: 'Can 2 or 3 players play?',
+    answer: 'Yes. A game takes 2, 3 or 4 players, either in an [online room](/play/online) or [on one device](/play/offline). On your own, you can play against the computer.',
   },
   {
     question: 'Do I need a 6 to start?',
@@ -130,7 +133,11 @@ const FAQS = [
   },
   {
     question: 'Is Snakes and Ladders the same game?',
-    answer: 'Yes. Snake and Ladder, Snakes and Ladders and [Saanp Seedhi](/saanp-seedhi) are names for the same game. Chutes and Ladders is the American version.',
+    answer: 'Yes. Snake and Ladder, Snakes and Ladders and [Saanp Seedhi](/saanp-seedhi) are names for the same game. In Tamil it is known as Paramapadham. Chutes and Ladders is the American version.',
+  },
+  {
+    question: 'Is Snake and Ladder the same as Ludo?',
+    answer: 'No. Both use dice, but in Ludo you race four tokens around a cross-shaped track. Here you move one token up a board of 100 squares.',
   },
 ]
 
@@ -158,10 +165,10 @@ export default function HomePage() {
         <div className="grid flex-1 items-center gap-14 px-5 pb-16 pt-8 sm:px-10 lg:grid-cols-2 lg:gap-20 lg:px-16 lg:py-10">
           <div>
             <h1 className="mb-6 max-w-xl text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl xl:text-7xl">
-              Play Snake and Ladder online
+              Play Snakes and Ladders online
             </h1>
             <p className="mb-10 max-w-md text-lg leading-relaxed text-secondary-300 sm:text-xl">
-              The classic Snakes and Ladders game, ready in seconds. Play with friends, a bot or the person next to you. It’s free, with no download and no account.
+              The classic Snake and Ladder board game, ready in seconds. Play with friends, a bot or the person next to you. It’s free, with no download and no account.
             </p>
             <PlayButtons />
           </div>
@@ -173,7 +180,7 @@ export default function HomePage() {
 
       <main className="bg-page text-ink">
         <section className={SECTION}>
-          <h2 className={H2}>Three ways to play Snakes and Ladders</h2>
+          <h2 className={H2}>Three ways to play Snake and Ladder online</h2>
           <div className="grid gap-14 lg:grid-cols-3">
             {WAYS_TO_PLAY.map((way) => <Topic key={way.href} {...way} />)}
           </div>
