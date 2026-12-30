@@ -42,9 +42,9 @@ import PlayerToken from '@/app/_components/PlayerToken'
 import { ErrorNote, FIELD, LABEL } from '@/app/_components/FormControls'
 import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
 import LeaderboardResult from '@/app/_components/LeaderboardResult'
-import ShareResult from '@/app/_components/ShareResult'
-import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
-import { AlertTriangle, Trophy } from 'lucide-react'
+import DebugMode from '@/app/_components/DebugMode'
+import OnlineResult from '@/app/_components/OnlineResult'
+import { AlertTriangle } from 'lucide-react'
 
 
 // Further behind than this (say, a sleeping tab) and we jump straight to the current board
@@ -549,27 +549,6 @@ function OnlinePlayContent() {
   const isMyTurn = gameState.current_turn === playerId
   const myStatus = gameState.player_statuses[playerId]
   const currentPos = myStatus ? myStatus.position : 0
-  // The last player standing wins without having reached cell 100
-  // Everyone who could still play another game
-  const staying = Object.values(gameState.player_statuses).filter((p) => !p.has_left)
-  const othersReady = staying.filter((p) => p.wants_rematch && p !== myStatus)
-  const rematchOver = expired || staying.length < 2
-  const squaresAway = 100 - currentPos
-  const wonByOthersLeaving = !!gameState.winner && gameState.player_statuses[gameState.winner]?.position !== 100
-
-  const winnerTurns = gameState.winner ? gameState.player_statuses[gameState.winner]?.turn_count : 0
-  const shareText = winner === 'You' && winnerTurns && !wonByOthersLeaving
-    ? {
-        text: `I won Snake & Ladder in ${winnerTurns} ${winnerTurns === 1 ? 'turn' : 'turns'}. Can you beat that?`,
-        path: `/play/offline?play=1&beat=${winnerTurns}`,
-      }
-    : {
-        text: !wonByOthersLeaving && squaresAway > 0 && squaresAway <= 20
-          ? `I was ${squaresAway} ${squaresAway === 1 ? 'square' : 'squares'} from winning at Snake & Ladder. Can you do better?`
-          : 'I just played Snake & Ladder. Fancy a game?',
-        path: '/play/offline?play=1&shared=1',
-      }
-
   // Format data for standard UI components
   const formatPlayers = Object.keys(gameState.player_statuses).map((pid, idx) => {
     const status = gameState.player_statuses[pid]
@@ -685,76 +664,20 @@ function OnlinePlayContent() {
           <span>{errorMsg}</span>
         </div>
       )}
-      {/* ── Win overlay ── */}
       {winner && (
-        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/95 gap-6 select-none p-6 text-center">
-          {winner === 'You' ? (
-            <>
-              <Trophy size={72} className="text-board-500" />
-              <h2 className="text-3xl font-bold font-game">
-                You win!
-              </h2>
-              <p className="text-base text-secondary-300">
-                {wonByOthersLeaving ? 'Everyone else left the game.' : 'You reached 100 first.'}
-              </p>
-            </>
-          ) : (
-            <>
-              <h2 className="text-3xl font-bold font-game">
-                Game over
-              </h2>
-              <p className="text-base text-secondary-300">
-                {wonByOthersLeaving ? `${winner} was the last player left.` : `${winner} reached 100 first.`}
-              </p>
-              {!wonByOthersLeaving && squaresAway > 0 && squaresAway < 100 && (
-                <p className="max-w-xs text-lg font-bold">
-                  {squaresAway <= 20 && 'So close! '}You were {squaresAway} {squaresAway === 1 ? 'square' : 'squares'} away.
-                </p>
-              )}
-              {loserQuote && (
-                <p className="max-w-xs text-base text-secondary-300">
-                  {loserQuote}
-                </p>
-              )}
-            </>
-          )}
-
-          <LeaderboardResult key={currentRound} gameId={gameId} token={token} won={winner === 'You'} />
-
-          <ScoreLine
-            players={Object.entries(gameState.player_statuses).map(([pid, p]) => ({
-              name: pid === playerId ? 'You' : p.name,
-              wins: p.wins ?? 0,
-            }))}
-          />
-          <StatsLine />
-
-          <div className="flex flex-col gap-3 w-full max-w-xs">
-            <p aria-live="polite" className="min-h-5 text-sm font-semibold text-secondary-200">
-              {rematchOver
-                ? (expired ? 'This room has closed.' : 'Nobody else is left for a rematch.')
-                : rematchAsked
-                  ? 'Waiting for the others to accept...'
-                  : othersReady.length > 0 && `${othersReady.map((p) => p.name).join(' and ')} ${othersReady.length > 1 ? 'want' : 'wants'} a rematch!`}
-            </p>
-            {rematchOver ? (
-              <GamingButton onClick={handlePlayBot} size="xl" className="w-full">
-                Play a bot
-              </GamingButton>
-            ) : (
-              <>
-                <GamingButton onClick={handleRematch} disabled={rematchAsked} size="xl" className="w-full">
-                  {rematchAsked ? 'Rematch requested' : 'Rematch'}
-                </GamingButton>
-                <ReactionBar onReact={handleReact} />
-              </>
-            )}
-            <ShareResult {...shareText} mode="online" />
-            <GamingButton onClick={handleHomeAfterGame} theme="secondary" className="w-full">
-              Home
-            </GamingButton>
-          </div>
-        </div>
+        <OnlineResult
+          game={gameState}
+          playerId={playerId}
+          winner={winner}
+          expired={expired}
+          rematchAsked={rematchAsked}
+          loserQuote={loserQuote}
+          leaderboard={<LeaderboardResult key={currentRound} gameId={gameId} token={token} won={winner === 'You'} />}
+          onRematch={handleRematch}
+          onReact={handleReact}
+          onPlayBot={handlePlayBot}
+          onHome={handleHomeAfterGame}
+        />
       )}
     </GameRoom>
   )
@@ -767,7 +690,7 @@ export default function OnlinePlayPage() {
         <LobbyShell withGuide title="Snake & Ladder multiplayer" intro="Loading..." />
       }
     >
-      <OnlinePlayContent />
+      <DebugMode screen="online"><OnlinePlayContent /></DebugMode>
     </Suspense>
   )
 }

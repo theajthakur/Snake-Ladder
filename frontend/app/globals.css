@@ -73,6 +73,13 @@ body {
   cursor: url('/cursor.png'), auto;
 }
 
+/* Behind the result card. The feedback form uses the same, so it seems to take the card's place. */
+.result-backdrop, .result-dialog::backdrop {
+  background: linear-gradient(#161c2b 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, #161c2b 1px, transparent 1px) 0 0 / 64px 64px,
+    #0b0e18;
+}
+
 @keyframes reaction-pop {
   from { transform: scale(0.5); opacity: 0; }
   60%  { transform: scale(1.12); opacity: 1; }

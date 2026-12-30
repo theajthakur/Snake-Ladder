@@ -21,6 +21,7 @@ from app.utils.play_stats import today
 
 PORT = 8050
 MAX_DAYS = 400
+MAX_FEEDBACK = 100
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # Other websites can't read the page by pointing their own address at this computer
@@ -51,6 +52,14 @@ def data():
                 f"select name, turns, players, finished_at at time zone 'Asia/Kolkata' from {SCHEMA}.wins "
                 "where player_key not like %s order by finished_at desc limit 10", (mock,)
             ).fetchall()
+            # The table appears when the live site first uses the database after the update that added feedback
+            feedback, feedback_total = [], 0
+            if conn.execute("select to_regclass(%s)", (f"{SCHEMA}.feedback",)).fetchone()[0]:
+                feedback = conn.execute(
+                    f"select message, mode, created_at at time zone 'Asia/Kolkata' from {SCHEMA}.feedback "
+                    "order by created_at desc, id desc limit %s", (MAX_FEEDBACK,)
+                ).fetchall()
+                feedback_total = conn.execute(f"select count(*) from {SCHEMA}.feedback").fetchone()[0]
             size = conn.execute("select pg_database_size(current_database())").fetchone()[0]
             rows, stats_size = conn.execute(
                 f"select count(*), pg_total_relation_size('{SCHEMA}.play_stats') from {SCHEMA}.play_stats"
@@ -63,6 +72,8 @@ def data():
         "counts": [{"day": d, "name": n, "total": t} for d, n, t in counts],
         "wins": [{"day": d, "wins": w, "winners": p} for d, w, p in wins],
         "latest": [{"name": public_name(n), "turns": t, "players": p, "at": at} for n, t, p, at in latest],
+        "feedback": [{"message": m, "mode": mode, "at": at} for m, mode, at in feedback],
+        "feedback_total": feedback_total,
         "database_bytes": size,
         "stats_rows": rows,
         "stats_bytes": stats_size,

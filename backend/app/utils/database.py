@@ -69,6 +69,12 @@ create table if not exists {SCHEMA}.challenge_plays (
     primary key (day, player_id)
 );
 create index if not exists challenge_plays_player on {SCHEMA}.challenge_plays (player_id);
+create table if not exists {SCHEMA}.feedback (
+    id bigint generated always as identity primary key,
+    message text not null,
+    mode text,
+    created_at timestamptz not null default now()
+);
 """
 
 

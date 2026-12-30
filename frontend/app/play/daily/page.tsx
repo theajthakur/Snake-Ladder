@@ -8,7 +8,8 @@ import { ErrorNote, LABEL } from '@/app/_components/FormControls'
 import GameRoom from '@/app/_components/GameRoom'
 import GamingButton from '@/app/_components/GamingButton'
 import LobbyShell from '@/app/_components/LobbyShell'
-import ShareResult from '@/app/_components/ShareResult'
+import ChallengeResult, { StreakText } from '@/app/_components/ChallengeResult'
+import DebugMode from '@/app/_components/DebugMode'
 import type { GamePlayer } from '@/app/_store/gameStore'
 import { soundManager } from '@/app/_utils/sound'
 import { SLIDE_MS, useRollAnimation, wait } from '@/app/_utils/useRollAnimation'
@@ -21,25 +22,9 @@ const YOU: GamePlayer = { id: 0, name: 'You' }
 const ROLL_MS = 500
 const AUTO_PAUSE_MS = 250
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
 /** Turns used after this many rolls. An extra roll after a 6 belongs to the same turn. */
 const turnsAfter = (rolls: ChallengeMove[], done: number) =>
   rolls.slice(0, done).filter((_, i) => i === 0 || rolls[i - 1].value !== 6).length
-
-function StreakText({ challenge }: { challenge: Challenge }) {
-  if (challenge.streak === 0) return null
-  if (challenge.streak === 1 && challenge.guess !== null) {
-    return <p className="text-lg"><strong className="text-board-400">Day 1 of your streak.</strong> Play tomorrow to keep it going.</p>
-  }
-  return (
-    <p className="text-lg">
-      <strong className="text-board-400">{challenge.streak === 1 ? 'You played yesterday.' : `${challenge.streak} days in a row.`}</strong>{' '}
-      {challenge.guess === null ? 'Play today to keep your streak going.'
-        : challenge.best_streak > challenge.streak ? `Your best is ${challenge.best_streak}.` : 'That’s your best streak yet.'}
-    </p>
-  )
-}
 
 function GuessForm({ challenge, onPlayed }: { challenge: Challenge; onPlayed: (c: Challenge) => void }) {
   const { min_guess: min, max_guess: max } = challenge
@@ -166,32 +151,7 @@ function ChallengeGame({ guess, rolls, onEnd }: { guess: number; rolls: Challeng
   )
 }
 
-function ChallengeResult({ challenge, guess, turns, onReplay }: { challenge: Challenge; guess: number; turns: number; onReplay: () => void }) {
-  const off = Math.abs(guess - turns)
-  const headline = off === 0 ? 'Exactly right!' : off <= 3 ? 'So close!' : `${count(off, 'turn')} off`
-  return (
-    <LobbyShell withGuide title={headline} intro={`Today’s game took ${turns} turns, and you guessed ${guess}.`}>
-      <div className="space-y-8">
-        {challenge.closer_than !== null && <p className="text-lg">You were closer than {challenge.closer_than}% of today’s players.</p>}
-        <StreakText challenge={challenge} />
-        <div className="space-y-4">
-          <ShareResult
-            mode="daily"
-            path="/play/daily?shared=1"
-            // Never give the answer away
-            text={off === 0
-              ? 'I guessed today’s Snake & Ladder challenge exactly right! Can you?'
-              : `I was ${count(off, 'turn')} off in today’s Snake & Ladder challenge. Can you guess closer?`}
-          />
-          <GamingButton onClick={onReplay} theme="secondary" className="w-full">Watch the game again</GamingButton>
-        </div>
-        <p className="text-base text-secondary-400">The next challenge starts at midnight in India.</p>
-      </div>
-    </LobbyShell>
-  )
-}
-
-export default function DailyChallengePage() {
+function DailyChallenge() {
   const [challenge, setChallenge] = useState<Challenge | null>(null)
   const [failed, setFailed] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -242,4 +202,8 @@ export default function DailyChallengePage() {
   }
   if (playing) return <ChallengeGame guess={guess} rolls={rolls} onEnd={handleEnd} />
   return <ChallengeResult challenge={challenge} guess={guess} turns={turns} onReplay={() => setPlaying(true)} />
+}
+
+export default function DailyChallengePage() {
+  return <DebugMode screen="daily"><DailyChallenge /></DebugMode>
 }

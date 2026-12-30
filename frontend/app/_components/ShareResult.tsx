@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { MessageCircle } from 'lucide-react'
 import { trackEvent } from '@/lib/analytics'
 import { countPlay } from '@/lib/playStats'
 
@@ -25,7 +24,6 @@ export default function ShareResult({ text, path, mode }: ShareResultProps) {
       onClick={share}
       className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-[#25D366] px-6 text-base font-bold text-secondary-950 transition-colors hover:bg-[#3ee07b]"
     >
-      <MessageCircle size={18} className="shrink-0" />
       Challenge a friend
     </button>
   )
