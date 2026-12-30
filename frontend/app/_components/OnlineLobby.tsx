@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { ChoiceGroup, ErrorNote, FIELD, LABEL } from './FormControls'
 import GamingButton from './GamingButton'
+import { ComputerSwitch, DeviceSwitch } from './LobbyBar'
 import LobbyShell from './LobbyShell'
 import QuickStartToggle from './QuickStartToggle'
 import { getOpenRooms, type OpenRoomInfo } from '@/lib/game'
@@ -81,7 +82,13 @@ export default function OnlineLobby({ name, onNameChange, onHost, onJoin, onPlay
   }
 
   return (
-    <LobbyShell withGuide title="Snake & Ladder multiplayer" intro="Create a room and send your friends the link, or join a room that is already open.">
+    <LobbyShell
+      withGuide
+      back
+      switches={<><ComputerSwitch onClick={onPlayBot} /><DeviceSwitch /></>}
+      title="Snake & Ladder multiplayer"
+      intro="Create a room and send your friends the link, or join a room that is already open."
+    >
       <form onSubmit={handleSubmit} className="space-y-8">
         <ChoiceGroup
           label="What would you like to do?"

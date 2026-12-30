@@ -61,6 +61,12 @@ export async function getChallenge(): Promise<Challenge> {
   return data
 }
 
+/** How many people are playing now, or null when the server doesn't know. */
+export async function getPlayersOnline(): Promise<number | null> {
+  const { data } = await api.get<{ online: number | null }>('/daily-player-online', { retries: 0 })
+  return data.online
+}
+
 export async function sendGuess(guess: number): Promise<Challenge> {
   const { data } = await api.post<Challenge & { token: string | null }>(
     '/challenge',

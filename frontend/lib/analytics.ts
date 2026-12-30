@@ -15,7 +15,7 @@ type PlayEvent =
   | { name: 'challenge_played'; params: { streak: number } }
   | { name: 'invite_shared'; params: { method: 'whatsapp' | 'copy_link' } }
   | { name: 'room_created'; params: { players: number; visibility: 'public' | 'private' } }
-  | { name: 'room_joined'; params: { source: 'code' | 'link' | 'open_list' | 'play_now' } }
+  | { name: 'room_joined'; params: { source: 'code' | 'link' | 'open_list' } }
   | { name: 'room_left_waiting'; params: { next: 'menu' | 'computer' } }
 
 declare global {

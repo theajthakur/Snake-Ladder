@@ -230,23 +230,3 @@ export async function getOpenRooms(): Promise<OpenRoomInfo[]> {
   const response = await api.get<OpenRoomInfo[]>('/game/open-rooms');
   return response.data;
 }
-
-// Long enough for an awake server, short enough that nobody minds the wait
-const MATCH_TIMEOUT_MS = 1500;
-
-/**
- * Join someone who is waiting in a public room right now.
- * Returns null when nobody is, or when the server is slow or unreachable.
- */
-export async function joinWaitingPlayer(name: string): Promise<{ gameId: string; player: JoinedPlayer } | null> {
-  try {
-    const response = await api.get<OpenRoomInfo[]>('/game/open-rooms', { timeout: MATCH_TIMEOUT_MS, retries: 0 });
-    const room = response.data.find((r) => r.ready);
-    if (!room) return null;
-    const joined = await joinGame(room.game_id, name);
-    return { gameId: room.game_id, player: joined.game };
-  } catch {
-    // Somebody else may have taken the seat first
-    return null;
-  }
-}

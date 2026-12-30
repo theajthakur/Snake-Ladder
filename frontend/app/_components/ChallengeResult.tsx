@@ -25,7 +25,7 @@ export default function ChallengeResult({ challenge, guess, turns, onReplay }: {
   const off = Math.abs(guess - turns)
   const headline = off === 0 ? 'Exactly right!' : off <= 3 ? 'So close!' : `${count(off, 'turn')} off`
   return (
-    <LobbyShell withGuide title={headline} intro={`Today’s game took ${turns} turns, and you guessed ${guess}.`}>
+    <LobbyShell withGuide back title={headline} intro={`Today’s game took ${turns} turns, and you guessed ${guess}.`}>
       <div className="space-y-8">
         {challenge.closer_than !== null && <p className="text-lg">You were closer than {challenge.closer_than}% of today’s players.</p>}
         <StreakText challenge={challenge} />

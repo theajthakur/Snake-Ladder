@@ -67,7 +67,7 @@ const WAYS_TO_PLAY = [
   },
   {
     title: 'Against the computer',
-    text: 'Tap **Play now**. You join a player who is waiting, or play a bot if nobody is. The bot rolls the same fair dice as you.',
+    text: 'Tap **vs Computer** and the game starts right away. The bot rolls the same fair dice as you.',
     href: '/blog/how-dice-math-works',
     link: 'See how the dice work',
   },
@@ -113,7 +113,7 @@ const FAQS = [
   },
   {
     question: 'How do I play Snake and Ladder online with friends?',
-    answer: 'Tap Play with friends and create a room. Send the link, and the game starts when everyone has joined. Here is [the full guide](/multiplayer-guide).',
+    answer: 'Tap Play online with friends and create a room. Send the link, and the game starts when everyone has joined. Here is [the full guide](/multiplayer-guide).',
   },
   {
     question: 'Can 2 or 3 players play?',

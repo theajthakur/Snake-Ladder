@@ -185,7 +185,7 @@ function DailyChallenge() {
 
   if (!challenge) {
     return (
-      <LobbyShell withGuide title={TITLE} intro="Guess how many turns today’s game takes. Everyone gets the same dice.">
+      <LobbyShell withGuide back title={TITLE} intro="Guess how many turns today’s game takes. Everyone gets the same dice.">
         {failed
           ? <ErrorNote>The challenge can’t be loaded right now. Please try again in a few minutes.</ErrorNote>
           : <p className="min-h-60 text-base text-secondary-400">Loading today’s challenge...</p>}
@@ -195,7 +195,7 @@ function DailyChallenge() {
   const { guess, turns, rolls } = challenge
   if (guess === null || turns === null || rolls === null) {
     return (
-      <LobbyShell withGuide title={TITLE} intro="Guess how many turns today’s game takes. Everyone gets the same dice.">
+      <LobbyShell withGuide back title={TITLE} intro="Guess how many turns today’s game takes. Everyone gets the same dice.">
         <GuessForm challenge={challenge} onPlayed={(c) => { setChallenge(c); setPlaying(true) }} />
       </LobbyShell>
     )

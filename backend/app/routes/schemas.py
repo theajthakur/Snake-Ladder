@@ -225,3 +225,7 @@ class FeedbackRequestBody(BaseModel):
 
 class FeedbackResponse(BaseModel):
     message: str = Field(..., description="Confirmation message", examples=["Thank you for your feedback!"])
+
+
+class PlayersOnlineResponse(BaseModel):
+    online: Optional[int] = Field(None, description="People playing now, or null when it isn't known", examples=[27823])
