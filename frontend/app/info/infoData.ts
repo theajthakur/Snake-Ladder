@@ -279,7 +279,7 @@ export const infoPages: Record<string, InfoPage> = {
     category: 'legal',
     description:
       'What Snake & Ladder Online stores when you play, which cookies Google Analytics and AdSense may use, and how to change your choices.',
-    updated: '2026-12-29',
+    updated: '2026-12-31',
     sections: [
       {
         heading: 'No account needed',
@@ -304,6 +304,13 @@ export const infoPages: Record<string, InfoPage> = {
         heading: 'The daily challenge',
         paragraphs: [
           'When you play the [daily challenge](/play/daily), we save your guess, your streak and a scrambled copy of a secret key from your browser. There is no name in it. Guesses are deleted on the 6th of the next month, and your streak after about 400 days without playing.',
+        ],
+      },
+      {
+        heading: 'Feedback you send us',
+        paragraphs: [
+          'If you send feedback after a game, we save your message, the type of game you played and the time. We don’t save your nickname or an ID with it, so please don’t write personal details in the message. Only we read it, and we use it to improve the game.',
+          'We don’t delete feedback automatically. To have a message removed, [contact us](/contact) and tell us what you wrote and when.',
         ],
       },
       {
