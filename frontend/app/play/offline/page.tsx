@@ -35,16 +35,14 @@ import PlayerPanel from '@/app/_components/PlayerPanel'
 import DiceRoller from '@/app/_components/DiceRoller'
 import PredictionPanel from '@/app/_components/PredictionPanel'
 import { soundManager } from '@/app/_utils/sound'
-import GamingButton from '@/app/_components/GamingButton'
 import { ReactionBar, ReactionFeed, useReactionFeed } from '@/app/_components/Reactions'
-import ShareResult from '@/app/_components/ShareResult'
-import { ScoreLine, StatsLine } from '@/app/_components/ResultSummary'
+import DebugMode from '@/app/_components/DebugMode'
+import OfflineResult from '@/app/_components/OfflineResult'
 import { trackEvent } from '@/lib/analytics'
 import { countOpenedShare, countPlay } from '@/lib/playStats'
 import { botReaction, thinkTime, type BotMoment } from '@/lib/bots'
 import { recordResult } from '@/lib/playerStats'
 import { reactionEmoji, type ReactionKey } from '@/lib/reactions'
-import { Trophy } from 'lucide-react'
 
 
 // ── Timing constants ─────────────────────────────────────────────────────────
@@ -53,7 +51,6 @@ const SLIDE_PAUSE_MS = 380   // pause at snake-head / ladder-bottom before slide
 const SLIDE_MS = 650   // travel time along a snake or ladder
 const SETTLE_MS = 220   // hold at final cell before committing state
 
-const turnCount = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 // ── Visual state ─────────────────────────────────────────────────────────────
@@ -62,7 +59,7 @@ type VisualState =
   | { type: 'stepping'; playerId: number; pos: number }
   | { type: 'sliding'; playerId: number; toCell: number }
 
-export default function OfflinePlayPage() {
+function OfflineGame() {
   const router = useRouter()
 
   const [gameState, setGameState] = useState<GameState | null>(null)
@@ -305,20 +302,6 @@ export default function OfflinePlayPage() {
   const active = currentPlayer(gameState)
   const isLocked = gameState.positions[active.id] === 0
 
-  const winnerTurns = winner && gameState.turns[winner.id]
-  const { beat } = gameState
-  const resultLine = !winnerTurns ? null
-    : !beat || winner.bot ? `${hasBot && !winner.bot ? 'You' : winner.name} won in ${turnCount(winnerTurns)}.`
-      : winnerTurns < beat ? `You won in ${turnCount(winnerTurns)} and beat your friend’s ${beat}!`
-        : winnerTurns === beat ? `You won in ${turnCount(winnerTurns)}, exactly like your friend.`
-          : `You won in ${turnCount(winnerTurns)}. Your friend needed ${beat}.`
-  const shareText = !winnerTurns || winner.bot
-    ? { text: 'I just lost to a bot at Snake & Ladder. Can you do better?', path: '/play/offline?play=1&shared=1' }
-    : {
-        text: `${hasBot ? 'I' : winner.name} won Snake & Ladder in ${turnCount(winnerTurns)}. Can you beat that?`,
-        path: `/play/offline?play=1&beat=${winnerTurns}`,
-      }
-
   // Calculate predictions for the current player in range [1, 6]
   const currentPos = gameState.positions[active.id]
   const predictions: BoardPrediction[] = []
@@ -405,34 +388,19 @@ export default function OfflinePlayPage() {
         </div>
       </>}
     >
-      {/* ── Win overlay ── */}
       {winner && (
-        <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-secondary-900/95 gap-6 select-none p-6 text-center">
-          <Trophy size={64} className="text-board-500" />
-          <h2 className="text-3xl font-bold text-center font-game">
-            {hasBot && !winner.bot ? 'You win!' : `${winner.name} wins!`}
-          </h2>
-          {resultLine && <p className="max-w-sm text-lg text-secondary-100">{resultLine}</p>}
-          {gameState.players.length > 1 && (
-            <ScoreLine players={gameState.players.map((p) => ({ name: p.name, wins: gameState.wins[p.id] ?? 0 }))} />
-          )}
-          {hasBot && <StatsLine />}
-          <div className="flex flex-col gap-2.5 w-full max-w-xs mt-2">
-            <GamingButton onClick={handleRematch} size="xl" className="w-full">
-              Rematch
-            </GamingButton>
-            {!gameState.bigScreen && <ShareResult {...shareText} mode={hasBot ? 'computer' : 'offline'} />}
-            {hasBot && (
-              <GamingButton onClick={() => startNext(createBotGame())} theme="secondary" className="w-full">
-                New opponent
-              </GamingButton>
-            )}
-            <GamingButton onClick={() => router.push('/')} theme="secondary" className="w-full">
-              Home
-            </GamingButton>
-          </div>
-        </div>
+        <OfflineResult
+          game={gameState}
+          winner={winner}
+          onRematch={handleRematch}
+          onNewOpponent={() => startNext(createBotGame())}
+          onHome={() => router.push('/')}
+        />
       )}
     </GameRoom>
   )
+}
+
+export default function OfflinePlayPage() {
+  return <DebugMode screen="offline"><OfflineGame /></DebugMode>
 }

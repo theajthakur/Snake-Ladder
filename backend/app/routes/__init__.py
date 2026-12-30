@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from .utils import throw_dice
 from app.utils.game import start_game, join_game, leave_game, request_rematch, send_reaction, check_in, remove_expired_games, list_open_games, is_ready_to_play, get_seat, games, stats
 from app.utils.challenge import get_challenge, play_challenge
-from app.utils.database import DatabaseUnavailable
+from app.utils.database import SCHEMA, DatabaseUnavailable, database
 from app.utils.leaderboard import public_board, standing
 from app.utils.play_stats import count_from_browser, count_player, save_counts
 from .schemas import (
@@ -31,7 +31,9 @@ from .schemas import (
     GameResultResponse,
     ChallengeResponse,
     ChallengeGuessRequestBody,
-    PlayedRequestBody
+    PlayedRequestBody,
+    FeedbackRequestBody,
+    FeedbackResponse,
 )
 
 api_router = APIRouter()
@@ -87,6 +89,34 @@ async def played_endpoint(request: Request, origin: Optional[str] = Header(None)
         if played.player:
             count_player(played.player.first, played.player.days_before, played.player.from_share)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@api_router.post(
+    "/feedback",
+    response_model=FeedbackResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Save player feedback",
+    description="Stores player feedback or feature suggestions submitted after a game.",
+    tags=["System"]
+)
+def submit_feedback_endpoint(request: FeedbackRequestBody):
+    try:
+        with database() as conn:
+            conn.execute(
+                f"insert into {SCHEMA}.feedback (message, mode) values (%s, %s)",
+                (request.message, request.mode),
+            )
+    except DatabaseUnavailable as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Feedback is temporarily unavailable. Please try again later.",
+        ) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not save your feedback right now. Please try again.",
+        ) from e
+    return {"message": "Thank you for your feedback!"}
 
 @api_router.get(
     "/",

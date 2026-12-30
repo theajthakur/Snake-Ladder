@@ -212,3 +212,16 @@ class PlayedPlayer(BaseModel):
 class PlayedRequestBody(BaseModel):
     counts: list[str] = Field(default_factory=list)
     player: Optional[PlayedPlayer] = None
+
+
+class FeedbackRequestBody(BaseModel):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)] = Field(
+        ..., description="Feedback or feature suggestion from the player"
+    )
+    mode: Optional[Literal["offline", "computer", "online"]] = Field(
+        None, description="Which game mode the player just finished"
+    )
+
+
+class FeedbackResponse(BaseModel):
+    message: str = Field(..., description="Confirmation message", examples=["Thank you for your feedback!"])

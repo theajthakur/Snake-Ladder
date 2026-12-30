@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from app.utils.database import SCHEMA, close_database, database
+from app.utils.find_database import find_database
 from app.utils.play_stats import RETURN_DAYS, today
 
 KIND_NAMES = {
@@ -71,6 +72,7 @@ def report(days: int) -> str:
 
 
 if __name__ == "__main__":
+    find_database()
     try:
         print(report(max(1, int(sys.argv[1])) if len(sys.argv) > 1 else 30))
     finally:
